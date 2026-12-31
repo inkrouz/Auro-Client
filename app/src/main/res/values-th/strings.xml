@@ -917,7 +917,7 @@
     <string name="clear">ล้าง</string>
 
     <string name="unsupported_version_title">เวอร์ชันที่ไม่รองรับ</string>
-    <string name="unsupported_version_msg">ตัวเปิดเกมนี้ไม่รองรับ Minecraft เวอร์ชันที่เก่ากว่า 1.21.80</string>
+    <string name="unsupported_version_msg">ตัวเปิดเกมนี้ไม่รองรับ Minecraft เวอร์ชันที่เก่ากว่า 1.21.50</string>
 
     <!-- Generic UI strings added during localization cleanup -->
     <string name="close">ปิด</string>

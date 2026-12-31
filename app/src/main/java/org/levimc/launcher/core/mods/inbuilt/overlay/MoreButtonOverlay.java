@@ -5,10 +5,14 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Rect;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.widget.ImageButton;
 
 import org.levimc.launcher.R;
+import org.levimc.launcher.core.minecraft.MinecraftActivity;
 import org.levimc.launcher.core.mods.inbuilt.MoreButtonsSvgBridge;
 import org.levimc.launcher.core.mods.inbuilt.manager.MoreButtonsManager;
 import org.levimc.launcher.core.mods.inbuilt.model.MoreButtonConfig;
@@ -52,6 +56,11 @@ public final class MoreButtonOverlay extends BaseOverlayButton {
 
     @Override
     protected void onButtonPressStart() {
+        // A button named like "/spawn" runs that command instead of pressing a key.
+        if (config.name.startsWith("/")) {
+            runCommand(config.name);
+            return;
+        }
         if (!MoreButtonConfig.isSupportedMapping(config.keyCode)) return;
 
         if (config.toggle) {
@@ -108,6 +117,32 @@ public final class MoreButtonOverlay extends BaseOverlayButton {
             updateVisual();
         }
         super.applyConfigurationChanges();
+    }
+
+    private boolean commandRunning;
+
+    /** Opens chat with T, types the command and presses Enter. Latin characters only. */
+    private void runCommand(String command) {
+        if (commandRunning) return;
+        KeyEvent[] typed = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD)
+                .getEvents(command.toCharArray());
+        if (typed == null) return;
+        commandRunning = true;
+        sendKey(KeyEvent.KEYCODE_T);
+        Handler main = new Handler(Looper.getMainLooper());
+        main.postDelayed(() -> {
+            for (KeyEvent event : typed) {
+                if (activity instanceof MinecraftActivity) {
+                    ((MinecraftActivity) activity).dispatchInbuiltKeyEvent(event);
+                } else {
+                    activity.dispatchKeyEvent(event);
+                }
+            }
+        }, 350);
+        main.postDelayed(() -> {
+            sendKey(KeyEvent.KEYCODE_ENTER);
+            commandRunning = false;
+        }, 600);
     }
 
     private void sendMappedInput(int mappingCode, boolean down) {

@@ -920,7 +920,7 @@
     <string name="clear">Temizle</string>
 
     <string name="unsupported_version_title">Desteklenmeyen Sürüm</string>
-    <string name="unsupported_version_msg">Bu başlatıcı 1.21.80\'den eski Minecraft sürümlerini desteklemiyor.</string>
+    <string name="unsupported_version_msg">Bu başlatıcı 1.21.50\'den eski Minecraft sürümlerini desteklemiyor.</string>
 
     <!-- Generic UI strings added during localization cleanup -->
     <string name="close">Kapat</string>

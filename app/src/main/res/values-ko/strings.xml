@@ -917,7 +917,7 @@
     <string name="clear">지우기</string>
 
     <string name="unsupported_version_title">지원되지 않는 버전</string>
-    <string name="unsupported_version_msg">이 런처는 1.21.80 이전 Minecraft 버전을 지원하지 않습니다.</string>
+    <string name="unsupported_version_msg">이 런처는 1.21.50 이전 Minecraft 버전을 지원하지 않습니다.</string>
 
     <!-- Generic UI strings added during localization cleanup -->
     <string name="close">닫기</string>

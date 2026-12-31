@@ -920,7 +920,7 @@
     <string name="clear">クリア</string>
 
     <string name="unsupported_version_title">サポートされていないバージョン</string>
-    <string name="unsupported_version_msg">このランチャーは1.21.80より前のMinecraftバージョンをサポートしていません。</string>
+    <string name="unsupported_version_msg">このランチャーは1.21.50より前のMinecraftバージョンをサポートしていません。</string>
 
     <!-- Generic UI strings added during localization cleanup -->
     <string name="close">閉じる</string>

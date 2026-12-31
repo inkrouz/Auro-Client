@@ -932,7 +932,7 @@
     <string name="clear">مسح</string>
 
     <string name="unsupported_version_title">إصدار غير مدعوم</string>
-    <string name="unsupported_version_msg">لا يدعم هذا المشغل إصدارات Minecraft الأقدم من 1.21.80.</string>
+    <string name="unsupported_version_msg">لا يدعم هذا المشغل إصدارات Minecraft الأقدم من 1.21.50.</string>
 
     <!-- Generic UI strings added during localization cleanup -->
     <string name="close">إغلاق</string>

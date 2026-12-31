@@ -920,7 +920,7 @@
     <string name="clear">Limpiar</string>
 
     <string name="unsupported_version_title">Versión no soportada</string>
-    <string name="unsupported_version_msg">Este lanzador no soporta versiones de Minecraft anteriores a 1.21.80.</string>
+    <string name="unsupported_version_msg">Este lanzador no soporta versiones de Minecraft anteriores a 1.21.50.</string>
 
     <!-- Generic UI strings added during localization cleanup -->
     <string name="close">Cerrar</string>

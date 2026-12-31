@@ -923,7 +923,7 @@
     <string name="clear">Clear</string>
 
     <string name="unsupported_version_title">Unsupported Version</string>
-    <string name="unsupported_version_msg">This launcher does not support Minecraft versions older than 1.21.80.</string>
+    <string name="unsupported_version_msg">This launcher does not support Minecraft versions older than 1.21.50.</string>
 
     <!-- Generic UI strings added during localization cleanup -->
     <string name="close">Close</string>

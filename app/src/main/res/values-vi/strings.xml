@@ -919,7 +919,7 @@
     <string name="clear">Xóa</string>
 
     <string name="unsupported_version_title">Phiên bản không được hỗ trợ</string>
-    <string name="unsupported_version_msg">Trình khởi chạy này không hỗ trợ các phiên bản Minecraft cũ hơn 1.21.80</string>
+    <string name="unsupported_version_msg">Trình khởi chạy này không hỗ trợ các phiên bản Minecraft cũ hơn 1.21.50</string>
 
     <!-- Generic UI strings added during localization cleanup -->
     <string name="close">Đóng</string>

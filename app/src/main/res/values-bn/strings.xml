@@ -920,7 +920,7 @@
     <string name="clear">মুছুন</string>
 
     <string name="unsupported_version_title">অসমর্থিত সংস্করণ</string>
-    <string name="unsupported_version_msg">এই লঞ্চার 1.21.80-এর আগের Minecraft সংস্করণ সমর্থন করে না।</string>
+    <string name="unsupported_version_msg">এই লঞ্চার 1.21.50-এর আগের Minecraft সংস্করণ সমর্থন করে না।</string>
 
     <!-- Generic UI strings added during localization cleanup -->
     <string name="close">বন্ধ করুন</string>

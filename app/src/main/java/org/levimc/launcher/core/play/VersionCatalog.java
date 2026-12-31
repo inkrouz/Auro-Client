@@ -32,7 +32,7 @@ public final class VersionCatalog {
     public static final String SOURCE_URL = "https://github.com/minecraft-linux/mcpelauncher-versiondb/blob/master/versions.arm64-v8a.json.min";
     private static final String DATA_URL = "https://raw.githubusercontent.com/minecraft-linux/mcpelauncher-versiondb/master/versions.arm64-v8a.json.min";
     private static final String BUNDLED_FILE = "play/versions.arm64-v8a.json.min";
-    private static final String MIN_VERSION = "1.21.80";
+    private static final String MIN_VERSION = "1.21.50";
     private static final int MAX_BYTES = 2 * 1024 * 1024;
     private static final OkHttpClient HTTP = new OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)

@@ -632,7 +632,7 @@ public final class MoreButtonsEditor {
                 Toast.makeText(activity, R.string.more_buttons_enter_name, Toast.LENGTH_SHORT).show();
                 return;
             }
-            if (!MoreButtonConfig.isSupportedMapping(working.keyCode)) {
+            if (!cleanName.startsWith("/") && !MoreButtonConfig.isSupportedMapping(working.keyCode)) {
                 Toast.makeText(activity, R.string.more_buttons_choose_valid_key, Toast.LENGTH_SHORT).show();
                 return;
             }

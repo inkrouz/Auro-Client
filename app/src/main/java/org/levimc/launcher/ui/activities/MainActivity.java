@@ -108,6 +108,7 @@ public class MainActivity extends BaseActivity {
         closeLauncherRestartAfterFirstDraw();
         setupNavBar();
         setupManagersAndHandlers();
+        findViewById(R.id.auro_fx_button).setOnClickListener(v -> showAuroPacksDialog());
         if (!isInstanceShortcutIntent()) {
             new GithubReleaseUpdater(this, "LiteLDev", "LeviLauncher-Android", permissionResultLauncher).checkUpdateOnLaunch();
         }
@@ -577,6 +578,31 @@ public class MainActivity extends BaseActivity {
     private void openModsFullscreen() {
         Intent intent = new Intent(this, ModsFullscreenActivity.class);
         startActivity(intent);
+    }
+
+    private void showAuroPacksDialog() {
+        android.content.SharedPreferences prefs = org.levimc.launcher.core.mods.AuroPacks.prefs();
+        int current = Math.max(0, java.util.Arrays.asList(org.levimc.launcher.core.mods.AuroPacks.SWING_IDS)
+                .indexOf(prefs.getString("swing", "")));
+        boolean low = prefs.getBoolean("low_particles", false);
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("Анимация удара")
+                .setSingleChoiceItems(org.levimc.launcher.core.mods.AuroPacks.SWING_NAMES, current, (dialog, which) -> {
+                    prefs.edit().putString("swing", org.levimc.launcher.core.mods.AuroPacks.SWING_IDS[which]).apply();
+                    applyAuroPacks();
+                })
+                .setNeutralButton(low ? "Частицы: выкл" : "Частицы: вкл", (dialog, which) -> {
+                    prefs.edit().putBoolean("low_particles", !low).apply();
+                    applyAuroPacks();
+                    showAuroPacksDialog();
+                })
+                .setPositiveButton("Готово", null)
+                .show();
+    }
+
+    private void applyAuroPacks() {
+        GameVersion version = versionManager != null ? versionManager.getSelectedVersion() : null;
+        if (version != null) org.levimc.launcher.core.mods.AuroPacks.apply(version.modsDir);
     }
 
     private void launchGame() {

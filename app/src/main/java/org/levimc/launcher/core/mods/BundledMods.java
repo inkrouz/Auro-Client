@@ -19,7 +19,10 @@ final class BundledMods {
     static void install(File modsDir) {
         File target = new File(modsDir, "AuroClient");
         File marker = new File(target, ".bundled-" + VERSION);
-        if (marker.exists()) return;
+        if (marker.exists()) {
+            AuroPacks.apply(modsDir);
+            return;
+        }
         try (ZipInputStream zip = new ZipInputStream(LauncherApplication.getContext().getAssets().open("bundled/AuroClient.mcmod"))) {
             String root = target.getCanonicalPath() + File.separator;
             ZipEntry entry;
@@ -31,6 +34,7 @@ final class BundledMods {
                 Files.copy((InputStream) zip, out.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
             Files.createFile(marker.toPath());
+            AuroPacks.apply(modsDir);
         } catch (IOException | RuntimeException e) {
             Log.w("BundledMods", "Cannot install AuroClient", e);
         }

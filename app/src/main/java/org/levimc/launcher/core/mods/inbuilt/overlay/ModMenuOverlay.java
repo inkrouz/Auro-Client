@@ -569,6 +569,7 @@ public class ModMenuOverlay {
         modsRecycler.setAdapter(adapter);
         applyCompactModeLayout(compactMode);
         applyAppearance();
+        buildCategories();
         setupWindowGestures();
         if (geometryListener != null) overlayView.removeOnLayoutChangeListener(geometryListener);
         geometryListener = (v, l, t, r, b, ol, ot, or, ob) -> {
@@ -997,6 +998,7 @@ public class ModMenuOverlay {
     private void setCompactMode(boolean compact) {
         saveVisibleScrollPosition();
         compactMode = compact;
+        if (overlayView != null) buildCategories();
         if (modsLayoutManager != null) {
             modsLayoutManager.setSpanCount(ModMenuGeometry.columns(modsRecycler.getWidth(), activity.getResources().getDisplayMetrics().density, compact));
         }
@@ -1110,23 +1112,82 @@ public class ModMenuOverlay {
             ? searchInput.getText().toString().trim().toLowerCase(Locale.ROOT)
             : "";
 
-        Map<String, GroupedMods> groupedMatches = new LinkedHashMap<>();
+        GroupedMods all = new GroupedMods();
         for (UnifiedMod mod : allMods) {
-            if (matchesActiveFilter(mod) && matchesQuery(mod, query)) {
-                GroupedMods group = groupedMatches.computeIfAbsent(
-                    mod.getGroupId(), ignored -> new GroupedMods());
-                group.add(mod, isFavorite(mod));
+            if (matchesActiveFilter(mod) && matchesQuery(mod, query)
+                    && (category == 0 || categoryOf(mod) == category)) {
+                all.add(mod, isFavorite(mod));
             }
         }
-        for (GroupedMods group : groupedMatches.values()) {
-            group.appendTo(filteredMods);
-        }
+        all.appendTo(filteredMods);
+        updateCategoryLabels();
 
         if (adapter != null) {
             adapter.updateMods(filteredMods, favoriteKeys);
         }
         updateEmptyState();
         updateModuleCount();
+    }
+
+    private static final String[] CATEGORY_NAMES = {"Все", "Интерфейс", "Бой", "Мир", "Экран", "Утилиты", "Оптимизация"};
+    private static final String[] CATEGORY_WORDS = {"",
+            "hud|display|counter|chat|nick|name|scoreboard|coordinates|preview|clock|keystroke",
+            "swing|hit|combo|reach|cps|crit|armor|potion|sprint|totem|health|target",
+            "block|chunk|weather|time|map|waypoint|light|fog|sky|hive",
+            "zoom|look|camera|perspective|motion|blur|view|fullbright|crosshair",
+            "",
+            "fps|particle|performance|optim|render"};
+    private int category;
+    private final List<TextView> categoryViews = new ArrayList<>();
+
+    private int categoryOf(UnifiedMod mod) {
+        String name = (mod.getName() + " " + mod.getId()).toLowerCase(Locale.ROOT);
+        for (int i : new int[]{6, 4, 2, 1, 3}) {
+            if (java.util.regex.Pattern.compile(CATEGORY_WORDS[i]).matcher(name).find()) return i;
+        }
+        return 5;
+    }
+
+    private void buildCategories() {
+        TextView allItem = overlayView.findViewById(R.id.nav_modules);
+        ViewGroup list = (ViewGroup) allItem.getParent();
+        for (TextView old : categoryViews) {
+            if (old.getParent() != null) ((ViewGroup) old.getParent()).removeView(old);
+        }
+        categoryViews.clear();
+        int index = list.indexOfChild(allItem) + 1;
+        for (int i = 0; i < CATEGORY_NAMES.length; i++) {
+            final int chosen = i;
+            TextView item = new TextView(allItem.getContext());
+            item.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            item.setPadding(dp(12), 0, dp(8), 0);
+            item.setTextSize(13);
+            item.setSingleLine(true);
+            item.setOnClickListener(v -> {
+                category = chosen;
+                showModulesSection();
+                applyFilters();
+            });
+            item.setVisibility(compactMode ? View.GONE : View.VISIBLE);
+            list.addView(item, index + i, new android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(36)));
+            categoryViews.add(item);
+        }
+        allItem.setVisibility(compactMode ? View.VISIBLE : View.GONE);
+        updateCategoryLabels();
+    }
+
+    private void updateCategoryLabels() {
+        for (int i = 0; i < categoryViews.size(); i++) {
+            int count = 0;
+            for (UnifiedMod mod : allMods) {
+                if (i == 0 || categoryOf(mod) == i) count++;
+            }
+            TextView item = categoryViews.get(i);
+            item.setText(CATEGORY_NAMES[i] + "   " + count);
+            item.setTextColor(i == category ? theme.text : theme.secondary);
+            item.setBackground(i == category ? theme.shape(theme.selected, 12, false) : null);
+        }
     }
 
     private boolean matchesActiveFilter(UnifiedMod mod) {

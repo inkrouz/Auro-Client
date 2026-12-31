@@ -72,17 +72,8 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         List<MenuItem> nextItems = new ArrayList<>();
         Map<String, Boolean> nextToggleStates = new HashMap<>();
         Map<String, Boolean> nextFavoriteStates = new HashMap<>();
-        String lastGroupId = null;
         for (UnifiedMod mod : mods) {
-            boolean firstInGroup = !Objects.equals(mod.getGroupId(), lastGroupId);
-            if (!compactMode && firstInGroup) {
-                nextItems.add(MenuItem.group(mod.getGroupId(), mod.getGroupName()));
-            }
-            boolean showGroupLabel = compactMode
-                && firstInGroup
-                && mod.getSource() == UnifiedMod.Source.EXTERNAL;
-            nextItems.add(MenuItem.mod(mod, showGroupLabel));
-            lastGroupId = mod.getGroupId();
+            nextItems.add(MenuItem.mod(mod, false));
             nextToggleStates.put(mod.getStableKey(), mod.isEnabled());
             nextFavoriteStates.put(mod.getStableKey(),
                 favoriteKeys != null && favoriteKeys.contains(mod.getStableKey()));
@@ -187,7 +178,7 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         row.description.setTextSize(11.5f * ModMenuTheme.textRatio(row.description.getContext()));
         row.name.setText(mod.getName());
         row.name.setTextColor(theme.text);
-        row.description.setText(mod.getDescription() == null || mod.getDescription().isEmpty() ? mod.getGroupName() : mod.getDescription());
+        row.description.setText(mod.getDescription() == null ? "" : mod.getDescription());
         row.description.setTextColor(theme.secondary);
         if (row.groupText != null) {
             row.groupText.setText(mod.getGroupName());
@@ -226,7 +217,7 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         row.itemView.setOnClickListener(v -> row.toggle.setChecked(!row.toggle.isChecked()));
         row.itemView.setOnLongClickListener(v -> {
             String description = mod.getDescription();
-            ModMenuDialogs.info(v, mod.getName(), description == null || description.isEmpty() ? mod.getGroupName() : description,
+            ModMenuDialogs.info(v, mod.getName(), description == null ? "" : description,
                     mod.hasConfig() ? () -> { if (listener != null) listener.onConfig(mod); } : null);
             return true;
         });

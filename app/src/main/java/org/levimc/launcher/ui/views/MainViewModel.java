@@ -56,6 +56,7 @@ public class MainViewModel extends ViewModel {
             Set<String> hidden = ws == null ? Collections.emptySet() : ws.loaderFolderKeys();
             List<Mod> shown = new ArrayList<>();
             for (Mod m : mods) {
+                if ("AuroClient".equals(m.getId())) continue; // built into the client
                 // A disabled loader folder stays listed, so it can be enabled again.
                 if (!m.isEnabled() || !hidden.contains(key(m.getId()))) shown.add(m);
             }
@@ -114,7 +115,6 @@ public class MainViewModel extends ViewModel {
 
     /** The order of every mod after the listed ones were reordered: an unlisted mod (the loader) keeps its place. */
     private List<Mod> withUnlisted(List<Mod> listed) {
-        if (loaderFolders.isEmpty()) return listed;
         Set<String> listedIds = new HashSet<>();
         for (Mod m : listed) listedIds.add(key(m.getId()));
         List<Mod> out = new ArrayList<>();

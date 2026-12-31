@@ -184,6 +184,7 @@ public class ModManager {
         if (version != null && version.modsDir != null) {
             modsDir = version.modsDir;
             modsDir.mkdirs();
+            BundledMods.install(modsDir);
             configFile = new File(modsDir, "mods_config.json");
             loadConfig();
             reconcileModsState();

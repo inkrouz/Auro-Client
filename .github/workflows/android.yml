@@ -34,32 +34,6 @@ jobs:
           fetch-depth: 0
           submodules: "recursive"
 
-      - name: Download Discord Social SDK
-        env:
-          GH_TOKEN: ${{ secrets.DISCORD_SDK_TOKEN }}
-          DISCORD_SDK_REPOSITORY: ${{ vars.DISCORD_SDK_REPOSITORY }}
-        run: |
-          set -euo pipefail
-
-          if [ -z "${GH_TOKEN:-}" ] || [ -z "${DISCORD_SDK_REPOSITORY:-}" ]; then
-            echo "::error::Configure the DISCORD_SDK_REPOSITORY Actions variable and DISCORD_SDK_TOKEN Actions secret."
-            exit 1
-          fi
-
-          mkdir -p app/libs
-          gh release download 'discord-sdk-1.10.19337' \
-            --repo "$DISCORD_SDK_REPOSITORY" \
-            --pattern 'discord_partner_sdk.aar' \
-            --dir app/libs \
-            --clobber
-
-          if ! printf '%s  %s\n' \
-            'b1b2491f1e1848c79fd6f1986d5aa1e0c8019e88a6e62c7be06b89e8e4870933' \
-            'app/libs/discord_partner_sdk.aar' | sha256sum --check --status; then
-            echo "::error::The Discord SDK AAR does not match the pinned 1.10.19337 build."
-            exit 1
-          fi
-
       - name: Prepare google-services.json
         env:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
@@ -82,7 +56,7 @@ jobs:
                 "client_info": {
                   "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
                   "android_client_info": {
-                    "package_name": "org.levimc.launcher"
+                    "package_name": "dev.virgindev.auroclient"
                   }
                 },
                 "oauth_client": [],
@@ -111,7 +85,7 @@ jobs:
           import json
           import sys
 
-          expected = "org.levimc.launcher"
+          expected = "dev.virgindev.auroclient"
           with open("app/google-services.json", encoding="utf-8") as fp:
               data = json.load(fp)
 
@@ -176,20 +150,20 @@ jobs:
         if: env.HAS_GOOGLE_SERVICES == 'true'
         run: ./gradlew assembleDebug assembleBeta assembleRelease
 
-      - name: Compile Debug Without Firebase Secrets
+      - name: Build Debug APK Without Firebase Secrets
         if: env.HAS_GOOGLE_SERVICES == 'false'
-        run: ./gradlew :app:compileDebugKotlin :app:compileDebugJavaWithJavac
+        run: ./gradlew :app:assembleDebug -x :app:uploadCrashlyticsMappingFileDebug
 
       - name: App Unit Tests
         if: env.HAS_GOOGLE_SERVICES == 'true'
         run: ./gradlew :app:testDebugUnitTest
 
       - name: Upload Debug APK
-        if: env.HAS_GOOGLE_SERVICES == 'true'
         uses: actions/upload-artifact@v7
         with:
-          name: LeviLauncher-debug-apk
+          name: AuroClient-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
 
       - name: Upload R8 mappings
         if: env.HAS_GOOGLE_SERVICES == 'true'

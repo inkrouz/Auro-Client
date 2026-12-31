@@ -12,3 +12,6 @@ endif()
 add_subdirectory(preloader)
 add_subdirectory(libHttpClient/Build/libHttpClient.Android)
 add_subdirectory(worldtools)
+
+# Satisfies the libdiscord_partner_sdk.so dependency of the prebuilt libgxcore.so.
+add_library(discord_partner_sdk SHARED discord_stub.cpp)

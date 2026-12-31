@@ -301,6 +301,12 @@ public abstract class BaseOverlayButton {
         notifyOverlayGeometryChanged();
     }
 
+    /** Rounds a dragged coordinate to an 8dp grid, so buttons in the editor line up. */
+    private int snap(float value) {
+        float step = 8f * activity.getResources().getDisplayMetrics().density;
+        return Math.round(Math.round(value / step) * step);
+    }
+
     private boolean handleTouch(View v, MotionEvent event) {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
@@ -332,7 +338,7 @@ public abstract class BaseOverlayButton {
                 }
                 if (isDragging && isHudEditorMode && windowManager != null && overlayView != null) {
                     OverlayBounds.Position position = OverlayBounds.clampPosition(
-                        activity, overlayView, (int) (initialX + dx), (int) (initialY + dy));
+                        activity, overlayView, snap(initialX + dx), snap(initialY + dy));
                     wmParams.x = position.x;
                     wmParams.y = position.y;
                     windowManager.updateViewLayout(overlayView, wmParams);
@@ -406,7 +412,7 @@ public abstract class BaseOverlayButton {
                 }
                 if (isDragging && isHudEditorMode) {
                     OverlayBounds.Position position = OverlayBounds.clampPosition(
-                        activity, overlayView, (int) (initialX + dx), (int) (initialY + dy));
+                        activity, overlayView, snap(initialX + dx), snap(initialY + dy));
                     params.leftMargin = position.x;
                     params.topMargin = position.y;
                     overlayView.setLayoutParams(params);

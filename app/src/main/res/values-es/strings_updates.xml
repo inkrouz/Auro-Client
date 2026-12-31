@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by VirginDev for AuroClient (2026). -->
 <resources>
     <string name="content_ui_storage_location">Almacenamiento</string>
     <string name="content_ui_game_version">Versión del juego</string>
@@ -30,23 +31,23 @@
     <string name="flat_game_survival">Supervivencia</string>
     <string name="flat_game_creative">Creativo</string>
     <string name="flat_game_adventure">Aventura</string>
-    <string name="misc_about_subtitle">LeviLauncher: un lanzador moderno para Minecraft Bedrock</string>
+    <string name="misc_about_subtitle">AuroClient: un lanzador moderno para Minecraft Bedrock</string>
     <string name="misc_about_authors">Autores y responsables de mantenimiento</string>
-    <string name="misc_about_maintainer_role">Responsable de LeviLauncher</string>
+    <string name="misc_about_maintainer_role">Responsable de AuroClient</string>
     <string name="misc_about_thanks">Agradecimientos especiales</string>
-    <string name="misc_about_thanks_desc">Gracias especialmente a las personas y proyectos que apoyan LeviLauncher.</string>
+    <string name="misc_about_thanks_desc">Gracias especialmente a las personas y proyectos que apoyan AuroClient.</string>
     <string name="misc_about_website">Sitio web</string>
     <string name="misc_about_sponsors">Colaboradores (patrocinadores)</string>
     <string name="misc_about_sponsors_desc">¡Gracias a todos los patrocinadores y colaboradores por apoyar el desarrollo del proyecto!</string>
     <string name="misc_about_github_org">Organización LiteLDev</string>
     <string name="misc_about_license_tip">LeviLauncher para Android tiene licencia Apache-2.0. Consulta el archivo LICENSE del repositorio para leer el texto completo.</string>
-    <string name="misc_about_contribute_desc">Se agradecen las contribuciones mediante incidencias o solicitudes de cambios para mejorar LeviLauncher.</string>
+    <string name="misc_about_contribute_desc">Se agradecen las contribuciones mediante incidencias o solicitudes de cambios para mejorar AuroClient.</string>
     <string name="misc_accounts_title">Cuenta de Microsoft</string>
     <string name="misc_accounts_subtitle">Gestiona las cuentas que usas para iniciar sesión en Minecraft</string>
     <string name="misc_accounts_list">Cuentas</string>
     <string name="misc_accounts_current">Cuenta actual</string>
     <string name="misc_accounts_disabled_title">La gestión de cuentas está desactivada</string>
-    <string name="misc_accounts_disabled_desc">Activa «Iniciar sesión en Minecraft con LeviLauncher» en Ajustes para gestionar cuentas de Microsoft.</string>
+    <string name="misc_accounts_disabled_desc">Activa «Iniciar sesión en Minecraft con AuroClient» en Ajustes para gestionar cuentas de Microsoft.</string>
     <string name="misc_accounts_go_settings">Ir a Ajustes</string>
     <string name="download_ui_search_hint">Buscar por versión…</string>
     <string name="download_ui_filter_all">Todo</string>

@@ -1,3 +1,4 @@
+// Modified by VirginDev for AuroClient (2026).
 package org.levimc.launcher.core.mods.inbuilt.overlay;
 
 import android.content.Context;
@@ -40,8 +41,8 @@ final class ModMenuPreferences {
         int selected = ModMenuGeometry.clamp(index, 0, ModMenuTheme.PRESET_IDS.length - 1);
         prefs.edit().putString("palette_id", ModMenuTheme.PRESET_IDS[selected]).remove("palette").apply();
     }
-    int elementRadius() { return number("element_radius", 8, 3, 14); }
-    int radius() { return number("radius", 14, 6, 22); }
+    int elementRadius() { return number("element_radius", 14, 3, 14); }
+    int radius() { return number("radius", 22, 6, 22); }
     int textScale() { return number("text_scale", 100, 85, 135); }
     int width(boolean compact) { return number(compact ? "list_width" : "width", compact ? 52 : 100, 35, 100); }
     int height() { return number("height", 100, 55, 100); }

@@ -1,3 +1,4 @@
+// Modified by VirginDev for AuroClient (2026).
 package org.levimc.launcher.core.mods.inbuilt.overlay;
 
 import android.app.Activity;
@@ -270,10 +271,10 @@ public class ModMenuButton {
         int size = theme.dp(prefs.buttonSize());
         ImageButton button = buttonView.findViewById(R.id.mod_menu_fab);
         button.setBackgroundTintList(null);
-        button.setImageResource(R.drawable.ic_leaf_logo);
+        button.setImageResource(R.drawable.ic_auro_logo);
         button.setImageTintList(null);
         button.clearColorFilter();
-        button.setBackground(theme.touch(prefs.buttonShape() == 2 ? android.graphics.Color.TRANSPARENT : android.graphics.Color.WHITE,
+        button.setBackground(theme.touch(prefs.buttonShape() == 2 ? android.graphics.Color.TRANSPARENT : 0xFF0D0B1F,
                 prefs.buttonShape() == 1 ? prefs.buttonSize() / 2f : 10, false));
         button.setPadding(size / 7, size / 7, size / 7, size / 7);
         button.setContentDescription(activity.getString(R.string.mod_menu_modules));

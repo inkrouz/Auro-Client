@@ -1,3 +1,4 @@
+// Modified by VirginDev for AuroClient (2026).
 package org.levimc.launcher.core.mods.inbuilt.overlay;
 
 import android.app.Activity;
@@ -1010,11 +1011,6 @@ public class ModMenuOverlay {
 
     private void applyCompactModeLayout(boolean compact) {
         if (menuContainer == null) return;
-        if (modMenuSidebar != null) {
-            ViewGroup.LayoutParams params = modMenuSidebar.getLayoutParams();
-            params.width = dp(sidebarCollapsed ? 48 : 152);
-            modMenuSidebar.setLayoutParams(params);
-        }
         setNavigationMode(navModules, compactNavModules, R.string.mod_menu_modules, compact);
         setNavigationMode(navHudEditor, compactNavHudEditor, R.string.mod_menu_hud_editor, compact);
         setNavigationMode(navSettings, compactNavSettings, R.string.mm_customize, compact);
@@ -1177,7 +1173,7 @@ public class ModMenuOverlay {
         view.setTextColor(selected ? theme.text : theme.secondary);
         view.setAlpha(1f);
         view.setSelected(selected);
-        view.setBackground(theme.touch(selected ? theme.selected : Color.TRANSPARENT, 6, false));
+        view.setBackground(theme.touch(selected ? theme.selected : Color.TRANSPARENT, 18, false));
     }
 
     private void updateNavigationItem(TextView fullView, ImageButton compactView, boolean selected) {
@@ -1187,11 +1183,11 @@ public class ModMenuOverlay {
             fullView.setAlpha(1f);
             fullView.setSelected(selected);
             fullView.setCompoundDrawableTintList(ColorStateList.valueOf(selected ? theme.accent : theme.secondary));
-            fullView.setBackground(theme.touch(selected ? theme.selected : Color.TRANSPARENT, 6, false));
+            fullView.setBackground(theme.touch(selected ? theme.selected : Color.TRANSPARENT, 18, false));
         }
         if (compactView != null) {
             compactView.setImageTintList(ColorStateList.valueOf(selected ? theme.text : theme.secondary));
-            compactView.setBackground(theme.touch(selected ? theme.selected : Color.TRANSPARENT, 6, false));
+            compactView.setBackground(theme.touch(selected ? theme.selected : Color.TRANSPARENT, 18, false));
         }
     }
 
@@ -1335,8 +1331,8 @@ public class ModMenuOverlay {
         ((android.widget.ImageView) search.getChildAt(0)).setImageTintList(ColorStateList.valueOf(theme.secondary));
         android.widget.ImageView logo = (android.widget.ImageView) modMenuLogo;
         logo.setImageTintList(null);
-        logo.setImageResource(R.drawable.ic_leaf_logo);
-        logo.setBackground(theme.shape(Color.WHITE, 7, false));
+        logo.setImageResource(R.drawable.ic_auro_logo);
+        logo.setBackground(theme.shape(0xFF0D0B1F, 10, false));
         ViewGroup brand = overlayView.findViewById(R.id.menu_brand_labels);
         ((TextView) brand.getChildAt(0)).setTextColor(theme.text);
         ((TextView) brand.getChildAt(1)).setTextColor(theme.secondary);
@@ -1477,14 +1473,8 @@ public class ModMenuOverlay {
             menuContainer.setLayoutParams(params);
         }
         boolean collapsed = compactMode || width < dp(560);
-        int sidebarWidth = collapsed ? 48 : width < dp(680) ? 140 : 152;
-        ViewGroup.LayoutParams sidebarParams = modMenuSidebar.getLayoutParams();
-        boolean navigationChanged = sidebarCollapsed != collapsed || sidebarParams.width != dp(sidebarWidth);
+        boolean navigationChanged = sidebarCollapsed != collapsed;
         sidebarCollapsed = collapsed;
-        if (sidebarParams.width != dp(sidebarWidth)) {
-            sidebarParams.width = dp(sidebarWidth);
-            modMenuSidebar.setLayoutParams(sidebarParams);
-        }
         int padding = dp(sidebarCollapsed ? 4 : 8);
         if (modMenuSidebar.getPaddingLeft() != padding || modMenuSidebar.getPaddingRight() != padding) {
             modMenuSidebar.setPadding(padding, 0, padding, 0);
@@ -1502,7 +1492,7 @@ public class ModMenuOverlay {
             setNavigationMode(navSettings, compactNavSettings, R.string.mm_customize, compactMode);
         }
         if (modsLayoutManager != null) {
-            int columns = ModMenuGeometry.columns(Math.max(1, width - dp(sidebarWidth + 24)),
+            int columns = ModMenuGeometry.columns(Math.max(1, width - dp(24)),
                     activity.getResources().getDisplayMetrics().density, compactMode);
             if (modsLayoutManager.getSpanCount() != columns) modsLayoutManager.setSpanCount(columns);
         }

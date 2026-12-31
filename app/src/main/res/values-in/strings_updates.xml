@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by VirginDev for AuroClient (2026). -->
 <resources>
     <string name="content_ui_storage_location">Penyimpanan</string>
     <string name="content_ui_game_version">Versi game</string>
@@ -30,23 +31,23 @@
     <string name="flat_game_survival">Bertahan Hidup</string>
     <string name="flat_game_creative">Kreatif</string>
     <string name="flat_game_adventure">Petualangan</string>
-    <string name="misc_about_subtitle">LeviLauncher — Peluncur modern untuk Minecraft Bedrock</string>
+    <string name="misc_about_subtitle">AuroClient — Peluncur modern untuk Minecraft Bedrock</string>
     <string name="misc_about_authors">Pembuat dan pengelola</string>
-    <string name="misc_about_maintainer_role">Pengelola LeviLauncher</string>
+    <string name="misc_about_maintainer_role">Pengelola AuroClient</string>
     <string name="misc_about_thanks">Terima kasih khusus</string>
-    <string name="misc_about_thanks_desc">Terima kasih khusus kepada individu dan proyek yang mendukung LeviLauncher.</string>
+    <string name="misc_about_thanks_desc">Terima kasih khusus kepada individu dan proyek yang mendukung AuroClient.</string>
     <string name="misc_about_website">Situs web</string>
     <string name="misc_about_sponsors">Pendukung (sponsor)</string>
     <string name="misc_about_sponsors_desc">Terima kasih kepada semua sponsor dan pendukung atas dukungan untuk pengembangan proyek ini!</string>
     <string name="misc_about_github_org">Organisasi LiteLDev</string>
     <string name="misc_about_license_tip">LeviLauncher untuk Android menggunakan lisensi Apache-2.0. Lihat berkas LICENSE di repositori untuk teks lengkapnya.</string>
-    <string name="misc_about_contribute_desc">Kontribusi melalui Issue atau Pull Request untuk menyempurnakan LeviLauncher sangat diterima.</string>
+    <string name="misc_about_contribute_desc">Kontribusi melalui Issue atau Pull Request untuk menyempurnakan AuroClient sangat diterima.</string>
     <string name="misc_accounts_title">Akun Microsoft</string>
     <string name="misc_accounts_subtitle">Kelola akun yang digunakan untuk masuk ke Minecraft</string>
     <string name="misc_accounts_list">Akun</string>
     <string name="misc_accounts_current">Akun saat ini</string>
     <string name="misc_accounts_disabled_title">Pengelolaan akun dinonaktifkan</string>
-    <string name="misc_accounts_disabled_desc">Aktifkan “Masuk ke Minecraft dengan LeviLauncher” di Pengaturan untuk mengelola akun Microsoft.</string>
+    <string name="misc_accounts_disabled_desc">Aktifkan “Masuk ke Minecraft dengan AuroClient” di Pengaturan untuk mengelola akun Microsoft.</string>
     <string name="misc_accounts_go_settings">Buka Pengaturan</string>
     <string name="download_ui_search_hint">Cari berdasarkan versi…</string>
     <string name="download_ui_filter_all">Semua</string>

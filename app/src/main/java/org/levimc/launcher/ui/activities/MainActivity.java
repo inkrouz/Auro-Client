@@ -1,3 +1,4 @@
+// Modified by VirginDev for AuroClient (2026).
 package org.levimc.launcher.ui.activities;
 
 import android.annotation.SuppressLint;
@@ -109,7 +110,7 @@ public class MainActivity extends BaseActivity {
         setupNavBar();
         setupManagersAndHandlers();
         if (!isInstanceShortcutIntent()) {
-            new GithubReleaseUpdater(this, "LiteLDev", "LeviLauncher-Android", permissionResultLauncher).checkUpdateOnLaunch();
+            new GithubReleaseUpdater(this, "Inkrouz", "auro-client", permissionResultLauncher).checkUpdateOnLaunch();
         }
         showEulaIfNeeded();
         setupOnBackPressedCallback();

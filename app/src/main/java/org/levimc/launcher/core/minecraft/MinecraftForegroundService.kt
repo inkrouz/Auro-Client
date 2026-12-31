@@ -1,3 +1,4 @@
+// Modified by VirginDev for AuroClient (2026).
 package org.levimc.launcher.core.minecraft
 
 import android.app.Notification
@@ -120,7 +121,7 @@ class MinecraftForegroundService : Service() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_leaf_logo_mono)
+            .setSmallIcon(R.drawable.ic_auro_logo_mono)
             .setContentTitle(getString(R.string.foreground_service_notification_title))
             .setContentText(getString(R.string.foreground_service_notification_text))
             .setContentIntent(contentIntent)

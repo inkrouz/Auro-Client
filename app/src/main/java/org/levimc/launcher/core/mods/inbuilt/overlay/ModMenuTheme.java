@@ -1,3 +1,4 @@
+// Modified by VirginDev for AuroClient (2026).
 package org.levimc.launcher.core.mods.inbuilt.overlay;
 
 import android.content.Context;
@@ -24,14 +25,14 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import org.levimc.launcher.R;
 
 final class ModMenuTheme {
-    static final String[] PRESETS = {"Graphite", "Midnight", "Ocean", "Forest", "Amethyst", "Rose", "Ember", "Sandstone", "Monokai"};
+    static final String[] PRESETS = {"Aurora", "Midnight", "Ocean", "Forest", "Amethyst", "Rose", "Ember", "Sandstone", "Monokai"};
     static final String[] PRESET_IDS = {"graphite", "midnight", "ocean", "forest", "amethyst", "rose", "ember", "sandstone", "monokai"};
     private static final int[] PRESET_NAMES = {R.string.mm_palette_graphite, R.string.mm_palette_midnight,
             R.string.mm_palette_ocean, R.string.mm_palette_forest, R.string.mm_palette_amethyst,
             R.string.mm_palette_rose, R.string.mm_palette_ember, R.string.mm_palette_sandstone,
             R.string.mm_palette_monokai};
     private static final int[][] DARK_COLORS = {
-            {0xFF101010, 0xFF121215, 0xFF18181B, 0xFF222226, 0xFF39393E, 0xFFFFFFFF, 0xFFA1A1AA, 0xFF52525B},
+            {0xFF0D0B1F, 0xFF131030, 0xFF1A1640, 0xFF2B2362, 0xFF433A8A, 0xFFF4F2FF, 0xFFB0A9D9, 0xFF7C5CFF},
             {0xFF0A1020, 0xFF070C18, 0xFF121D35, 0xFF1C2D4C, 0xFF33496E, 0xFFE9F0FF, 0xFFA4B6D6, 0xFF7DA7FF},
             {0xFF071E23, 0xFF06171C, 0xFF10303A, 0xFF184450, 0xFF2E626D, 0xFFE3FAFF, 0xFF9CBFC7, 0xFF45D4D2},
             {0xFF112017, 0xFF0C1810, 0xFF1C3222, 0xFF2B4630, 0xFF49654B, 0xFFF0F5E8, 0xFFAFBEA6, 0xFF62C990},

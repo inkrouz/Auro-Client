@@ -1,3 +1,4 @@
+// Modified by VirginDev for AuroClient (2026).
 package org.levimc.launcher.core.news;
 
 import com.google.firebase.messaging.FirebaseMessaging;
@@ -22,8 +23,8 @@ public final class LauncherNewsMessagingService extends FirebaseMessagingService
             if (title == null) title = message.getNotification().getTitle();
             if (body == null) body = message.getNotification().getBody();
         }
-        if (title == null || title.trim().isEmpty()) title = "LeviLauncher news";
-        if (body == null) body = "Open LeviLauncher to read the latest news.";
+        if (title == null || title.trim().isEmpty()) title = "AuroClient news";
+        if (body == null) body = "Open AuroClient to read the latest news.";
 
         NewsState.recordPush(this, id, publishedAt);
         NewsRepository.refresh(this, null);

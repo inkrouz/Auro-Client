@@ -1,3 +1,4 @@
+// Modified by VirginDev for AuroClient (2026).
 package org.levimc.launcher.ui.activities;
 
 import android.app.TimePickerDialog;
@@ -1348,8 +1349,15 @@ public class SettingsActivity extends BaseActivity {
     }
 
     private void setupAboutSection() {
+        findViewById(R.id.settings_btn_author).setOnClickListener(v ->
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.auro_author)
+                        .setMessage(R.string.auro_author_message)
+                        .setPositiveButton(R.string.close, null)
+                        .show());
+
         findViewById(R.id.settings_btn_github).setOnClickListener(v ->
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/LiteLDev/LeviLauncher-Android"))));
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Inkrouz/auro-client"))));
 
         findViewById(R.id.settings_btn_discord).setOnClickListener(v ->
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://discord.gg/jsnzw4ueAt"))));
@@ -1369,7 +1377,7 @@ public class SettingsActivity extends BaseActivity {
             updateButtonTapCount = 0;
             triggerEasterEgg();
         } else {
-            new GithubReleaseUpdater(this, "LiteLDev", "LeviLauncher-Android", permissionResultLauncher).checkUpdate();
+            new GithubReleaseUpdater(this, "Inkrouz", "auro-client", permissionResultLauncher).checkUpdate();
         }
     }
 

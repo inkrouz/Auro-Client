@@ -22,6 +22,9 @@ public final class AuroPacks {
     public static final String[] SWING_IDS = {"", "soft", "chop", "side", "stab", "small"};
     public static final String[] SWING_NAMES = {"Обычная", "Мягкий", "Рубящий", "Боковой", "Укол", "Короткий"};
 
+    public static final String[] EXTRA_IDS = {"no_clouds", "no_weather", "no_overlay", "crit_sound", "chat_right"};
+    public static final String[] EXTRA_NAMES = {"Без облаков", "Без дождя и снега", "Без виньетки и тыквы", "Свой звук удара", "Чат справа сверху"};
+
     public static SharedPreferences prefs() {
         return LauncherApplication.getContext().getSharedPreferences("auro_packs", Context.MODE_PRIVATE);
     }
@@ -34,6 +37,9 @@ public final class AuroPacks {
             replace(new File(root, "auro_swing"), swing.isEmpty() ? null : "auro/swing_" + swing + ".zip");
             replace(new File(root, "auro_particles"),
                     prefs().getBoolean("low_particles", false) ? "auro/particles.zip" : null);
+            for (String id : EXTRA_IDS) {
+                replace(new File(root, "auro_" + id), prefs().getBoolean(id, false) ? "auro/" + id + ".zip" : null);
+            }
         } catch (IOException | RuntimeException e) {
             Log.w("AuroPacks", "Cannot update packs", e);
         }

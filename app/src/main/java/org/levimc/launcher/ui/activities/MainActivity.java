@@ -593,6 +593,22 @@ public class MainActivity extends BaseActivity {
                     applyAuroPacks();
                     showAuroPacksDialog();
                 })
+                .setNegativeButton("Ещё…", (dialog, which) -> showAuroExtrasDialog())
+                .setPositiveButton("Готово", null)
+                .show();
+    }
+
+    private void showAuroExtrasDialog() {
+        android.content.SharedPreferences prefs = org.levimc.launcher.core.mods.AuroPacks.prefs();
+        String[] ids = org.levimc.launcher.core.mods.AuroPacks.EXTRA_IDS;
+        boolean[] checked = new boolean[ids.length];
+        for (int i = 0; i < ids.length; i++) checked[i] = prefs.getBoolean(ids[i], false);
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("Оптимизация, звук, чат")
+                .setMultiChoiceItems(org.levimc.launcher.core.mods.AuroPacks.EXTRA_NAMES, checked, (dialog, which, on) -> {
+                    prefs.edit().putBoolean(ids[which], on).apply();
+                    applyAuroPacks();
+                })
                 .setPositiveButton("Готово", null)
                 .show();
     }

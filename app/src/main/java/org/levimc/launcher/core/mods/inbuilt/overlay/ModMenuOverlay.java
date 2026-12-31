@@ -1012,7 +1012,7 @@ public class ModMenuOverlay {
         if (menuContainer == null) return;
         if (modMenuSidebar != null) {
             ViewGroup.LayoutParams params = modMenuSidebar.getLayoutParams();
-            params.width = dp(sidebarCollapsed ? 48 : 152);
+            params.width = dp(sidebarCollapsed ? 48 : 176);
             modMenuSidebar.setLayoutParams(params);
         }
         setNavigationMode(navModules, compactNavModules, R.string.mod_menu_modules, compact);
@@ -1477,7 +1477,7 @@ public class ModMenuOverlay {
             menuContainer.setLayoutParams(params);
         }
         boolean collapsed = compactMode || width < dp(560);
-        int sidebarWidth = collapsed ? 48 : width < dp(680) ? 140 : 152;
+        int sidebarWidth = collapsed ? 48 : width < dp(680) ? 156 : 176;
         ViewGroup.LayoutParams sidebarParams = modMenuSidebar.getLayoutParams();
         boolean navigationChanged = sidebarCollapsed != collapsed || sidebarParams.width != dp(sidebarWidth);
         sidebarCollapsed = collapsed;

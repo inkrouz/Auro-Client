@@ -577,40 +577,23 @@ public class MainActivity extends BaseActivity {
         startActivity(intent);
     }
 
-    private void showAuroPacksDialog() {
-        android.content.SharedPreferences prefs = org.levimc.launcher.core.mods.AuroPacks.prefs();
-        int current = Math.max(0, java.util.Arrays.asList(org.levimc.launcher.core.mods.AuroPacks.SWING_IDS)
-                .indexOf(prefs.getString("swing", "")));
-        boolean low = prefs.getBoolean("low_particles", false);
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle("Анимация удара")
-                .setSingleChoiceItems(org.levimc.launcher.core.mods.AuroPacks.SWING_NAMES, current, (dialog, which) -> {
-                    prefs.edit().putString("swing", org.levimc.launcher.core.mods.AuroPacks.SWING_IDS[which]).apply();
+    private final androidx.activity.result.ActivityResultLauncher<String[]> critPicker =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.OpenDocument(), uri -> {
+                if (uri == null) return;
+                try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+                    java.nio.file.Files.copy(in, org.levimc.launcher.core.mods.AuroPacks.customCrit().toPath(),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                    org.levimc.launcher.core.mods.AuroPacks.prefs().edit().putString("crit", "custom").apply();
                     applyAuroPacks();
-                })
-                .setNeutralButton(low ? "Частицы: выкл" : "Частицы: вкл", (dialog, which) -> {
-                    prefs.edit().putBoolean("low_particles", !low).apply();
-                    applyAuroPacks();
-                    showAuroPacksDialog();
-                })
-                .setNegativeButton("Ещё…", (dialog, which) -> showAuroExtrasDialog())
-                .setPositiveButton("Готово", null)
-                .show();
-    }
+                    android.widget.Toast.makeText(this, "Свой звук крита поставлен", android.widget.Toast.LENGTH_SHORT).show();
+                } catch (java.io.IOException | RuntimeException e) {
+                    android.widget.Toast.makeText(this, "Не удалось прочитать файл", android.widget.Toast.LENGTH_SHORT).show();
+                }
+            });
 
-    private void showAuroExtrasDialog() {
-        android.content.SharedPreferences prefs = org.levimc.launcher.core.mods.AuroPacks.prefs();
-        String[] ids = org.levimc.launcher.core.mods.AuroPacks.EXTRA_IDS;
-        boolean[] checked = new boolean[ids.length];
-        for (int i = 0; i < ids.length; i++) checked[i] = prefs.getBoolean(ids[i], false);
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle("Оптимизация, звук, чат")
-                .setMultiChoiceItems(org.levimc.launcher.core.mods.AuroPacks.EXTRA_NAMES, checked, (dialog, which, on) -> {
-                    prefs.edit().putBoolean(ids[which], on).apply();
-                    applyAuroPacks();
-                })
-                .setPositiveButton("Готово", null)
-                .show();
+    private void showAuroPacksDialog() {
+        org.levimc.launcher.ui.dialogs.AuroSettingsDialog.show(this, this::applyAuroPacks,
+                () -> critPicker.launch(new String[]{"audio/ogg", "application/ogg"}));
     }
 
     private void applyAuroPacks() {

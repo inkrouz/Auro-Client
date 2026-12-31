@@ -2,6 +2,7 @@ package org.levimc.launcher.core.mods;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
 import android.util.Log;
 
 import org.levimc.launcher.core.minecraft.LauncherApplication;
@@ -9,8 +10,11 @@ import org.levimc.launcher.core.minecraft.LauncherApplication;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.UUID;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -40,9 +44,77 @@ public final class AuroPacks {
             for (String id : EXTRA_IDS) {
                 replace(new File(root, "auro_" + id), prefs().getBoolean(id, false) ? "auro/" + id + ".zip" : null);
             }
+            extras(root);
         } catch (IOException | RuntimeException e) {
             Log.w("AuroPacks", "Cannot update packs", e);
         }
+    }
+
+    public static File customCrit() {
+        return new File(LauncherApplication.getContext().getFilesDir(), "auro_crit.ogg");
+    }
+
+    private static void extras(File root) throws IOException {
+        SharedPreferences p = prefs();
+        File clean = new File(root, "auro_clean");
+        delete(clean);
+        String[][] toggles = {{"no_clouds", "textures/environment/clouds.png"},
+                {"no_weather", "textures/environment/weather.png"},
+                {"no_vignette", "textures/misc/vignette.png"},
+                {"no_pumpkin", "textures/misc/pumpkinblur.png"}};
+        for (String[] toggle : toggles) {
+            if (!p.getBoolean(toggle[0], false)) continue;
+            File out = new File(clean, toggle[1]);
+            Files.createDirectories(out.getParentFile().toPath());
+            Bitmap empty = Bitmap.createBitmap(16, 16, Bitmap.Config.ARGB_8888);
+            try (OutputStream stream = Files.newOutputStream(out.toPath())) {
+                empty.compress(Bitmap.CompressFormat.PNG, 100, stream);
+            }
+            empty.recycle();
+        }
+        if (clean.exists()) manifest(clean, "Auro Clean");
+
+        File crit = new File(root, "auro_crit");
+        delete(crit);
+        String sound = p.getString("crit", "");
+        if (!sound.isEmpty()) {
+            File out = new File(crit, "sounds/auro/crit.ogg");
+            Files.createDirectories(out.getParentFile().toPath());
+            try (InputStream in = sound.equals("custom")
+                    ? Files.newInputStream(customCrit().toPath())
+                    : LauncherApplication.getContext().getAssets().open("auro/crit_" + sound + ".ogg")) {
+                Files.copy(in, out.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+            write(new File(crit, "sounds/sound_definitions.json"),
+                    "{\"format_version\":\"1.14.0\",\"sound_definitions\":{\"game.player.attack.critical\":"
+                            + "{\"category\":\"player\",\"sounds\":[\"sounds/auro/crit\"]}}}");
+            manifest(crit, "Auro Crit Sound");
+        }
+
+        File chat = new File(root, "auro_chat");
+        delete(chat);
+        if (p.getBoolean("chat_moved", false)) {
+            write(new File(chat, "ui/hud_screen.json"),
+                    "{\"namespace\":\"hud\",\"root_panel/chat_stack\":{\"offset\":[\""
+                            + Math.round(p.getFloat("chat_x", 0) * 100) + "%\",\""
+                            + Math.round(p.getFloat("chat_y", 0) * 100) + "%\"],\"bindings\":[]}}");
+            manifest(chat, "Auro Chat Position");
+        }
+    }
+
+    private static void manifest(File pack, String name) throws IOException {
+        String header = UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)).toString();
+        String module = UUID.nameUUIDFromBytes((name + " module").getBytes(StandardCharsets.UTF_8)).toString();
+        String version = "[1,0," + (System.currentTimeMillis() / 1000 % 1000000) + "]";
+        write(new File(pack, "manifest.json"), "{\"format_version\":2,\"header\":{\"name\":\"" + name
+                + "\",\"description\":\"AuroClient\",\"uuid\":\"" + header + "\",\"version\":" + version
+                + ",\"min_engine_version\":[1,21,50]},\"modules\":[{\"type\":\"resources\",\"uuid\":\""
+                + module + "\",\"version\":" + version + "}]}");
+    }
+
+    private static void write(File file, String text) throws IOException {
+        Files.createDirectories(file.getParentFile().toPath());
+        Files.write(file.toPath(), text.getBytes(StandardCharsets.UTF_8));
     }
 
     private static void replace(File target, String asset) throws IOException {

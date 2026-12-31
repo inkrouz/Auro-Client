@@ -183,8 +183,8 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         }
         ModViewHolder row = (ModViewHolder) holder;
         UnifiedMod mod = item.mod;
-        row.name.setTextSize(12 * ModMenuTheme.textRatio(row.name.getContext()));
-        row.description.setTextSize(10.5f * ModMenuTheme.textRatio(row.description.getContext()));
+        row.name.setTextSize(15 * ModMenuTheme.textRatio(row.name.getContext()));
+        row.description.setTextSize(11.5f * ModMenuTheme.textRatio(row.description.getContext()));
         row.name.setText(mod.getName());
         row.name.setTextColor(theme.text);
         row.description.setText(mod.getDescription() == null || mod.getDescription().isEmpty() ? mod.getGroupName() : mod.getDescription());

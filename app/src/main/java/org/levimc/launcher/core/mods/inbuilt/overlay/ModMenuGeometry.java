@@ -31,6 +31,6 @@ final class ModMenuGeometry {
     }
 
     static int columns(int contentWidth, float density, boolean list) {
-        return list ? 1 : clamp((int) (contentWidth / Math.max(1f, density * 254f)), 1, 4);
+        return 1;
     }
 }

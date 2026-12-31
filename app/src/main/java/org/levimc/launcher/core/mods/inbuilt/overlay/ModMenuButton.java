@@ -273,9 +273,8 @@ public class ModMenuButton {
         button.setImageResource(R.drawable.ic_leaf_logo);
         button.setImageTintList(null);
         button.clearColorFilter();
-        button.setBackground(theme.touch(prefs.buttonShape() == 2 ? android.graphics.Color.TRANSPARENT : android.graphics.Color.WHITE,
-                prefs.buttonShape() == 1 ? prefs.buttonSize() / 2f : 10, false));
-        button.setPadding(size / 7, size / 7, size / 7, size / 7);
+        button.setBackground(null);
+        button.setPadding(0, 0, 0, 0);
         button.setContentDescription(activity.getString(R.string.mod_menu_modules));
         button.setElevation(0f);
         button.setTranslationZ(0f);

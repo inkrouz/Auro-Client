@@ -109,9 +109,6 @@ public class MainActivity extends BaseActivity {
         setupNavBar();
         setupManagersAndHandlers();
         findViewById(R.id.auro_fx_button).setOnClickListener(v -> showAuroPacksDialog());
-        if (!isInstanceShortcutIntent()) {
-            new GithubReleaseUpdater(this, "LiteLDev", "LeviLauncher-Android", permissionResultLauncher).checkUpdateOnLaunch();
-        }
         showEulaIfNeeded();
         setupOnBackPressedCallback();
 

@@ -680,6 +680,7 @@ public class ModMenuOverlay {
     }
 
     private void showModulesSection() {
+        if (overlayView != null) overlayView.findViewById(R.id.menu_center).setVisibility(View.VISIBLE);
         ModMenuDialogs.dismissAll();
         saveVisibleScrollPosition();
         if (overlayView != null) RuntimeConfigView.stop(overlayView.findViewById(R.id.mod_config_content));
@@ -707,6 +708,7 @@ public class ModMenuOverlay {
     }
     
     private void showSettingsSection() {
+        if (overlayView != null) overlayView.findViewById(R.id.menu_center).setVisibility(View.VISIBLE);
         ModMenuDialogs.dismissAll();
         saveVisibleScrollPosition();
         if (overlayView != null) RuntimeConfigView.stop(overlayView.findViewById(R.id.mod_config_content));
@@ -751,13 +753,16 @@ public class ModMenuOverlay {
             return;
         }
         activeSection = MenuSection.CONFIG;
-        updatePageTitle(0, false);
-        lastConfigModKey = mod.getStableKey();
+                lastConfigModKey = mod.getStableKey();
         updateNavigationItem(navModules, compactNavModules, false);
         updateNavigationItem(navSettings, compactNavSettings, false);
         updateNavigationItem(navHudEditor, compactNavHudEditor, false);
         
-        modulesContainer.setVisibility(View.GONE);
+        boolean narrow = compactMode || (menuContainer != null && menuContainer.getWidth() > 0
+                && menuContainer.getWidth() < dp(600));
+        updatePageTitle(R.string.mod_menu_modules, false);
+        modulesContainer.setVisibility(View.VISIBLE);
+        if (overlayView != null) overlayView.findViewById(R.id.menu_center).setVisibility(narrow ? View.GONE : View.VISIBLE);
         settingsContainer.setVisibility(View.GONE);
         
         if (overlayView != null) {
@@ -773,8 +778,6 @@ public class ModMenuOverlay {
             }
             if (searchContainer != null) searchContainer.setVisibility(sidebarCollapsed ? View.GONE : View.VISIBLE);
             if (configHeader != null) configHeader.setVisibility(View.VISIBLE);
-            if (filterBar != null) filterBar.setVisibility(View.GONE);
-            if (compactFilterBar != null) compactFilterBar.setVisibility(View.GONE);
             if (configTitle != null) configTitle.setText(mod.getName());
             
             if (modConfigContent != null) {

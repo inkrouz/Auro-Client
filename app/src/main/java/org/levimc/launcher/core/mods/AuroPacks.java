@@ -33,6 +33,30 @@ public final class AuroPacks {
         return LauncherApplication.getContext().getSharedPreferences("auro_packs", Context.MODE_PRIVATE);
     }
 
+    private static final String[][] BOOST = {{"gfx_viewdistance", "96"}, {"gfx_fancyskies", "0"},
+            {"gfx_smoothlighting", "0"}, {"gfx_transparentleaves", "0"}, {"gfx_msaa", "1"}, {"gfx_vsync", "0"}};
+
+    /** Lowers heavy video settings in options.txt, or puts the saved values back. Only existing keys change. */
+    public static void boost(File options, boolean on) throws IOException {
+        java.util.List<String> lines = Files.readAllLines(options.toPath(), StandardCharsets.UTF_8);
+        SharedPreferences.Editor editor = prefs().edit();
+        for (int i = 0; i < lines.size(); i++) {
+            for (String[] setting : BOOST) {
+                if (!lines.get(i).startsWith(setting[0] + ":")) continue;
+                String saved = "saved_" + setting[0];
+                if (on) {
+                    if (!prefs().contains(saved)) editor.putString(saved, lines.get(i).substring(setting[0].length() + 1));
+                    lines.set(i, setting[0] + ":" + setting[1]);
+                } else if (prefs().contains(saved)) {
+                    lines.set(i, setting[0] + ":" + prefs().getString(saved, ""));
+                    editor.remove(saved);
+                }
+            }
+        }
+        Files.write(options.toPath(), lines, StandardCharsets.UTF_8);
+        editor.putBoolean("max_fps", on).apply();
+    }
+
     public static void apply(File modsDir) {
         if (modsDir == null) return;
         File root = new File(modsDir, "AuroClient/resources/minecraft_resource_packs");

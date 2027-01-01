@@ -265,6 +265,21 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         holder.itemView.setBackground(theme.touch(theme.raised, new ModMenuPreferences(holder.itemView.getContext()).elementRadius(), true));
         holder.itemView.setStateListAnimator(null);
         holder.itemView.setSelected(enabled);
+        // Enabled cards are tinted and outlined so the state reads at a glance.
+        float density = holder.itemView.getResources().getDisplayMetrics().density;
+        if (enabled) {
+            android.graphics.drawable.GradientDrawable card = new android.graphics.drawable.GradientDrawable();
+            card.setColor(ModMenuTheme.mix(theme.raised, theme.primary, 0.16f));
+            card.setCornerRadius(new ModMenuPreferences(holder.itemView.getContext()).elementRadius() * density);
+            card.setStroke(Math.round(1.5f * density), theme.accent);
+            holder.itemView.setBackground(card);
+        }
+        if (holder.groupText != null) { // full card only, the compact row keeps a bare icon
+            android.graphics.drawable.GradientDrawable chip = new android.graphics.drawable.GradientDrawable();
+            chip.setColor(enabled ? ModMenuTheme.mix(theme.raised, theme.primary, 0.35f) : theme.selected);
+            chip.setCornerRadius(12 * density);
+            holder.icon.setBackground(chip);
+        }
     }
 
 

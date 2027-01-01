@@ -16,6 +16,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 
 import org.levimc.launcher.core.mods.AuroPacks;
+import org.levimc.launcher.core.versions.GameVersion;
+import org.levimc.launcher.core.versions.VersionManager;
+import org.levimc.launcher.util.LauncherStorage;
 
 /** All AuroClient switches in one window; changes apply on the next game start. */
 public final class AuroSettingsDialog {
@@ -30,6 +33,7 @@ public final class AuroSettingsDialog {
         int pad = (int) (20 * dp);
         list.setPadding(pad, pad / 2, pad, pad / 2);
 
+        maxFps(activity, list);
         toggle(activity, list, apply, "low_particles", "Меньше частиц");
         toggle(activity, list, apply, "no_clouds", "Без облаков");
         toggle(activity, list, apply, "no_weather", "Без дождя и снега");
@@ -57,6 +61,36 @@ public final class AuroSettingsDialog {
             apply.run();
         });
         list.addView(view);
+    }
+
+    private static void maxFps(Activity activity, LinearLayout list) {
+        SwitchMaterial view = new SwitchMaterial(activity);
+        view.setText("Максимальный FPS (графика ниже)");
+        view.setChecked(AuroPacks.prefs().getBoolean("max_fps", false));
+        view.setOnCheckedChangeListener((button, checked) -> {
+            if (checked == AuroPacks.prefs().getBoolean("max_fps", false)) return;
+            try {
+                java.io.File options = optionsFile(activity);
+                if (options == null || !options.isFile()) throw new java.io.IOException("options.txt not found");
+                AuroPacks.boost(options, checked);
+            } catch (java.io.IOException e) {
+                android.widget.Toast.makeText(activity, "Сначала один раз запусти игру", android.widget.Toast.LENGTH_LONG).show();
+                button.setChecked(!checked);
+            }
+        });
+        list.addView(view);
+    }
+
+    private static java.io.File optionsFile(Activity activity) {
+        GameVersion version = VersionManager.get(activity).getSelectedVersion();
+        if (version == null) return null;
+        java.io.File file = null;
+        for (boolean external : new boolean[]{false, true}) {
+            file = new java.io.File(LauncherStorage.getStorageGameDataDir(activity,
+                    version.getStorageProfileId(), version.versionIsolation, external), "minecraftpe/options.txt");
+            if (file.isFile()) break;
+        }
+        return file;
     }
 
     private static void button(Activity activity, LinearLayout list, String title, Runnable action) {

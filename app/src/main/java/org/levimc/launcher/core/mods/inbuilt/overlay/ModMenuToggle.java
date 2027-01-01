@@ -57,7 +57,7 @@ public final class ModMenuToggle extends CompoundButton {
 
     @Override protected void onDraw(Canvas canvas) {
         if (palette == null) return;
-        float width = dp(36), height = dp(21);
+        float width = dp(44), height = dp(24);
         float left = (getWidth() - width) / 2f;
         float top = (getHeight() - height) / 2f;
         track.set(left, top, left + width, top + height);
@@ -76,7 +76,7 @@ public final class ModMenuToggle extends CompoundButton {
         float travel = width - height;
         if (getLayoutDirection() == LAYOUT_DIRECTION_RTL) travel *= -1;
         float start = getLayoutDirection() == LAYOUT_DIRECTION_RTL ? left + width - height / 2 : left + height / 2;
-        canvas.drawCircle(start + travel * position, top + height / 2, dp(8f), paint);
+        canvas.drawCircle(start + travel * position, top + height / 2, dp(9.5f), paint);
         if (isFocused()) {
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(dp(1));

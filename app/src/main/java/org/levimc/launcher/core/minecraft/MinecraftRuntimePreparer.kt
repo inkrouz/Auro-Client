@@ -460,6 +460,13 @@ object MinecraftRuntimePreparer {
 
                 override fun onModLoadSkipped(mod: Mod, minecraftVersion: String) {
                     val label = modLoadLabels.remove(mod)?.let { "$it " }.orEmpty()
+                    if (mod.id == "AuroClient") {
+                        // The built-in module has no native part for this version, but the
+                        // launcher's own packs live in its folder and must still be installed.
+                        loadedModIds.add(mod.id)
+                        trace.mark("Built-in module not used", minecraftVersion)
+                        return
+                    }
                     skippedIncompatibleMods.add(mod.displayName)
                     listener.onLog("Skipped incompatible mod ${label}${mod.displayName} for Minecraft $minecraftVersion")
                     trace.warning("Native mod skipped as incompatible", "${mod.displayName}: $minecraftVersion")

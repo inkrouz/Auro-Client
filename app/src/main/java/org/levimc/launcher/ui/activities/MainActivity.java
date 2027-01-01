@@ -93,11 +93,6 @@ public class MainActivity extends BaseActivity {
     private ActivityResultLauncher<Intent> permissionResultLauncher;
     private ActivityResultLauncher<Intent> apkImportResultLauncher;
 
-    private LinearLayout modsListContainer;
-    private ContentManager contentManager;
-    private TextView worldsCountText;
-    private TextView resourcePacksCountText;
-    private TextView skinPacksCountText;
 
     private OnBackPressedCallback onBackPressedCallback;
     private boolean launcherInitialized;
@@ -109,7 +104,6 @@ public class MainActivity extends BaseActivity {
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
         closeLauncherRestartAfterFirstDraw();
-        setupNavBar();
         setupManagersAndHandlers();
         findViewById(R.id.auro_fx_button).setOnClickListener(v -> showAuroPacksDialog());
         showEulaIfNeeded();
@@ -147,6 +141,12 @@ public class MainActivity extends BaseActivity {
                 return true;
             }
         });
+    }
+
+    /** The home screen has its own buttons, so the shared top bar is not added here. */
+    @Override
+    protected boolean shouldSkipNavBar() {
+        return true;
     }
 
     @Override
@@ -205,8 +205,6 @@ public class MainActivity extends BaseActivity {
         apkImportManager = new ApkImportManager(this, viewModel);
 
         initModsSection();
-        initContentManagementSection();
-        initMiscellaneousSection();
         initializeVersionManager();
     }
 
@@ -234,7 +232,6 @@ public class MainActivity extends BaseActivity {
             repairNeededVersions();
             handleVersionDependentIntent();
         }
-        refreshContentCounts();
     }
 
     private void handleVersionDependentIntent() {
@@ -292,15 +289,8 @@ public class MainActivity extends BaseActivity {
 
     private void initModsSection() {
         if (viewModel == null) return;
-        modsListContainer = binding.modsListContainer;
-
-        // The whole card opens the mods page; while mods are listed, the list itself is the touch target.
-        binding.manageModsButton.setOnClickListener(v -> openModsFullscreen());
-        binding.modCard.setOnClickListener(v -> openModsFullscreen());
-        modsListContainer.setOnClickListener(v -> openModsFullscreen());
         UiKit.tintSoftAccent(binding.loaderChip, 8);
 
-        viewModel.getModsLiveData().observe(this, this::updateModsUI);
         // An instance with LeviLamina installed shows it by the title (it is not listed among the mods).
         binding.loaderChip.setOnClickListener(v -> org.levimc.launcher.ui.packages.PackageActions.openLoaderSettings(
                 this, versionManager != null ? versionManager.getSelectedVersion() : null));
@@ -394,7 +384,6 @@ public class MainActivity extends BaseActivity {
         if (versionManager != null) {
             setTextMinecraftVersion();
             viewModel.refreshMods();
-            refreshContentCounts();
         }
         if (binding != null && versionManager != null) {
             setLaunchEnabled(true);
@@ -423,6 +412,13 @@ public class MainActivity extends BaseActivity {
         DynamicAnim.applyPressScale(binding.homeInstanceSettingsButton);
         styleHomeAccents();
 
+        binding.menuWorlds.setOnClickListener(v -> openContentList(ContentListActivity.TYPE_WORLDS));
+        binding.menuPacks.setOnClickListener(v -> openContentManagement());
+        binding.menuMods.setOnClickListener(v -> openModsFullscreen());
+        binding.menuVersions.setOnClickListener(v -> startActivity(new Intent(this, InstancesActivity.class)));
+        binding.menuAccount.setOnClickListener(v -> startActivity(new Intent(this, AccountsActivity.class)));
+        binding.menuSettings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+
         FeatureSettings.init(getApplicationContext());
         showRandomTip();
     }
@@ -447,62 +443,6 @@ public class MainActivity extends BaseActivity {
         if (tipsVisible) tipHandler.postDelayed(tipRotator, 8000L);
     }
 
-    private void initContentManagementSection() {
-        worldsCountText = binding.contentWorldsCount;
-        resourcePacksCountText = binding.contentResourcePacksCount;
-        skinPacksCountText = binding.contentSkinPacksCount;
-
-        contentManager = ContentManager.getInstance(this);
-        contentManager.getCountsLiveData().observe(this, counts -> {
-            if (counts == null) return;
-            worldsCountText.setText(String.valueOf(counts.worlds));
-            resourcePacksCountText.setText(String.valueOf(counts.resourcePacks));
-            skinPacksCountText.setText(String.valueOf(counts.skinPacks));
-        });
-
-        binding.contentViewAll.setOnClickListener(v -> openContentManagement());
-
-        binding.contentWorldsRow.setOnClickListener(v -> openContentList(ContentListActivity.TYPE_WORLDS));
-        binding.contentResourcePacksRow.setOnClickListener(v -> openContentList(ContentListActivity.TYPE_RESOURCE_PACKS));
-        binding.contentSkinPacksRow.setOnClickListener(v -> openContentList(ContentListActivity.TYPE_SKIN_PACKS));
-
-        refreshContentCounts();
-    }
-
-    private void refreshContentCounts() {
-        if (versionManager == null || contentManager == null) return;
-        GameVersion currentVersion = versionManager.getSelectedVersion();
-        if (currentVersion == null) return;
-
-        android.content.SharedPreferences cmPrefs = getSharedPreferences("content_management", MODE_PRIVATE);
-        String savedType = cmPrefs.getString("storage_type", "INTERNAL");
-        org.levimc.launcher.settings.FeatureSettings.StorageType storageType;
-        try {
-            storageType = org.levimc.launcher.settings.FeatureSettings.StorageType.valueOf(savedType);
-        } catch (IllegalArgumentException e) {
-            storageType = org.levimc.launcher.settings.FeatureSettings.StorageType.INTERNAL;
-        }
-        storageType = LauncherStorage.normalizeContentStorageType(
-                storageType,
-                currentVersion.versionIsolation
-        );
-
-        java.io.File baseDir = LauncherStorage.getContentGameDataDir(
-                this,
-                currentVersion.getStorageProfileId(),
-                storageType
-        );
-
-        contentManager.configureStorageDirectories(
-                new java.io.File(baseDir, "minecraftWorlds"),
-                new java.io.File(baseDir, "resource_packs"),
-                new java.io.File(baseDir, "behavior_packs"),
-                new java.io.File(baseDir, "skin_packs"),
-                new java.io.File(baseDir, "Screenshots"),
-                new java.io.File(baseDir, "minecraftpe"));
-        contentManager.refreshCounts();
-    }
-
     private void openContentList(int contentType) {
         GameVersion currentVersion = versionManager != null ? versionManager.getSelectedVersion() : null;
         if (currentVersion == null) {
@@ -512,12 +452,6 @@ public class MainActivity extends BaseActivity {
         Intent intent = new Intent(this, ContentListActivity.class);
         intent.putExtra(ContentListActivity.EXTRA_CONTENT_TYPE, contentType);
         startActivity(intent);
-    }
-
-    private void initMiscellaneousSection() {
-        binding.miscCurseforgeRow.setOnClickListener(v -> startActivity(new Intent(this, CurseForgeActivity.class)));
-        binding.miscPkgRow.setOnClickListener(v -> startActivity(org.levimc.launcher.ui.packages.PackagesActivity.intent(
-                this, versionManager != null ? versionManager.getSelectedVersion() : null, null)));
     }
 
     /** Colors that depend on the chosen theme color, and the per-category icon chips. */
@@ -542,12 +476,6 @@ public class MainActivity extends BaseActivity {
         binding.homeLaunchMenuButton.setImageTintList(ColorStateList.valueOf(onAccent));
         binding.homeLaunchDivider.setBackgroundColor(onAccent);
 
-        // Hotbar icons share the accent; the CurseForge logo keeps its own colors.
-        ColorStateList iconTint = ColorStateList.valueOf(accent);
-        binding.homeWorldsIcon.setImageTintList(iconTint);
-        binding.homeResourcePacksIcon.setImageTintList(iconTint);
-        binding.homeSkinPacksIcon.setImageTintList(iconTint);
-        binding.homePkgIcon.setImageTintList(iconTint);
     }
 
     private void setLaunchEnabled(boolean enabled) {
@@ -966,43 +894,6 @@ public class MainActivity extends BaseActivity {
             setIntent(intent);
             binding.getRoot().post(this::launchGame);
         }
-    }
-
-    private void updateModsUI(List<Mod> mods) {
-        if (binding == null || modsListContainer == null) return;
-        modsListContainer.removeAllViews();
-
-        int shown = 0;
-        if (mods != null) {
-            for (Mod mod : mods) {
-                if (mod.isEnabled()) {
-                    addModNameEntry(mod.getDisplayName());
-                    shown++;
-                }
-            }
-        }
-        binding.homeModsScroll.setVisibility(shown > 0 ? View.VISIBLE : View.GONE);
-        binding.homeModsEmpty.setVisibility(shown > 0 ? View.GONE : View.VISIBLE);
-        binding.homeModsEmptyText.setText(mods == null || mods.isEmpty()
-                ? R.string.home_mods_empty : R.string.home_mods_none_enabled);
-    }
-
-    private void addModNameEntry(String name) {
-        TextView tv = new TextView(this);
-        tv.setText(name);
-        tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
-        tv.setTextColor(ContextCompat.getColor(this, R.color.text_primary));
-        tv.setTypeface(getResources().getFont(R.font.misans));
-        tv.setGravity(Gravity.CENTER_VERTICAL);
-        tv.setMinHeight((int) UiKit.dp(this, 36));
-        tv.setMaxLines(1);
-        tv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        modsListContainer.addView(tv);
-    }
-
-    private void setupNavBar() {
-        setActiveNavTab(R.id.nav_tab_launch);
-        findViewById(R.id.nav_tab_launch).setOnClickListener(v -> {});
     }
 
  }

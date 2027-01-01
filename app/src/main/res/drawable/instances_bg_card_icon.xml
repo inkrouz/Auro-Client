@@ -2,5 +2,5 @@
 <!-- Rounded clip for the instance icon on the instance card. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/ui_default" />
-    <corners android:radius="8dp" />
+    <corners android:radius="16dp" />
 </shape>

@@ -102,7 +102,7 @@
         android:textAllCaps="false"
         android:textColor="@color/on_surface"
         android:textSize="12sp"
-        app:cornerRadius="10dp"
+        app:cornerRadius="18dp"
         app:icon="@drawable/ic_download"
         app:iconPadding="4dp"
         app:iconSize="14dp"

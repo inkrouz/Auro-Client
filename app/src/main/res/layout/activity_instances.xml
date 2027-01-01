@@ -62,7 +62,7 @@
                     android:text="@string/sort_version_newest"
                     android:textSize="11sp"
                     android:textStyle="normal"
-                    app:cornerRadius="8dp"
+                    app:cornerRadius="16dp"
                     app:icon="@drawable/ic_ui_sort"
                     app:iconPadding="6dp"
                     app:iconSize="14dp" />
@@ -97,7 +97,7 @@
                     android:paddingEnd="14dp"
                     android:text="@string/instance_batch_backup_button"
                     android:textSize="11sp"
-                    app:cornerRadius="16dp"
+                    app:cornerRadius="24dp"
                     app:iconPadding="6dp"
                     app:iconSize="14dp"
                     app:icon="@drawable/ic_ui_download" />
@@ -113,7 +113,7 @@
                     android:paddingEnd="14dp"
                     android:text="@string/instance_import_backup_button"
                     android:textSize="11sp"
-                    app:cornerRadius="16dp"
+                    app:cornerRadius="24dp"
                     app:iconPadding="6dp"
                     app:iconSize="14dp"
                     app:icon="@drawable/ic_ui_upload" />

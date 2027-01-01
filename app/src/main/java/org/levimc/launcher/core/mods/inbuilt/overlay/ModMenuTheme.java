@@ -31,7 +31,7 @@ final class ModMenuTheme {
             R.string.mm_palette_rose, R.string.mm_palette_ember, R.string.mm_palette_sandstone,
             R.string.mm_palette_monokai};
     private static final int[][] DARK_COLORS = {
-            {0xFF120E14, 0xFF0C0A0E, 0xFF1C1820, 0xFF2C2632, 0xFF3A3440, 0xFFFFFFFF, 0xFF9C96A4, 0xFFE5195F},
+            {0xFF0E0F1A, 0xFF090A12, 0xFF181A2B, 0xFF262942, 0xFF373B5E, 0xFFF4F5FF, 0xFF9CA0C0, 0xFF7C5CFF},
             {0xFF0A1020, 0xFF070C18, 0xFF121D35, 0xFF1C2D4C, 0xFF33496E, 0xFFE9F0FF, 0xFFA4B6D6, 0xFF7DA7FF},
             {0xFF071E23, 0xFF06171C, 0xFF10303A, 0xFF184450, 0xFF2E626D, 0xFFE3FAFF, 0xFF9CBFC7, 0xFF45D4D2},
             {0xFF112017, 0xFF0C1810, 0xFF1C3222, 0xFF2B4630, 0xFF49654B, 0xFFF0F5E8, 0xFFAFBEA6, 0xFF62C990},
@@ -192,7 +192,7 @@ final class ModMenuTheme {
     void button(TextView view, boolean filled) {
         view.setTextColor(filled ? Color.WHITE : text);
         view.setBackgroundTintList(null);
-        view.setBackground(touch(filled ? primary : buttonColor, corner, !filled));
+        view.setBackground(touch(filled ? primary : buttonColor, Math.max(corner, 16), !filled));
         view.setPadding(dp(10), dp(5), dp(10), dp(5));
         view.setMinHeight(dp(36));
         view.setMinimumHeight(dp(36));

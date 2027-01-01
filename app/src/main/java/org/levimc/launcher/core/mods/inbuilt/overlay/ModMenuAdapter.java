@@ -214,15 +214,16 @@ public class ModMenuAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         });
         updateStatusView(row, row.toggle.isChecked());
         updateFavoriteView(row, favoriteStates.getOrDefault(mod.getStableKey(), false));
-        row.itemView.setOnClickListener(v -> row.toggle.setChecked(!row.toggle.isChecked()));
+        row.itemView.setBackground(theme.touch(theme.raised, 18, true));
+        row.itemView.setOnClickListener(v -> {
+            if (mod.hasConfig() && listener != null) listener.onConfig(mod);
+        });
         row.itemView.setOnLongClickListener(v -> {
             String description = mod.getDescription();
             ModMenuDialogs.info(v, mod.getName(), description == null ? "" : description,
                     mod.hasConfig() ? () -> { if (listener != null) listener.onConfig(mod); } : null);
             return true;
         });
-        row.statusText.setOnClickListener(v -> row.toggle.setChecked(!row.toggle.isChecked()));
-        row.icon.setOnClickListener(v -> row.toggle.setChecked(!row.toggle.isChecked()));
         row.favoriteBtn.setOnClickListener(v -> {
             boolean favorite = !favoriteStates.getOrDefault(mod.getStableKey(), false);
             favoriteStates.put(mod.getStableKey(), favorite);

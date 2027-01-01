@@ -664,37 +664,28 @@ public class HudOverlay extends View {
         }
     }
 
-    /**
-     * Backdrop for ArmorHUD: one panel around the module and a slot behind each icon.
-     * Fills stay translucent so anything the game draws underneath remains visible.
-     */
-    private void drawArmorPanels(Canvas canvas, DrawCommand[] cmds) {
-        java.util.Set<String> done = new java.util.HashSet<>();
-        float density = getResources().getDisplayMetrics().density;
-        float pad = 5f * density;
-        float radius = 6f * density;
-        for (DrawCommand cmd : cmds) {
-            String id = cmd.moduleId;
-            if (id == null || !id.toLowerCase(java.util.Locale.ROOT).contains("armor")
-                    || !done.add(id) || (isHudEditorMode && isHiddenInHudEditor(id))) continue;
-            ModuleBounds b = getModuleBounds(cmds, id);
-            if (b == null) continue;
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0x66101014);
-            canvas.drawRoundRect(b.left - pad, b.top - pad, b.right + pad, b.bottom + pad, radius, radius, paint);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(density);
-            paint.setColor(0x55FFFFFF);
-            canvas.drawRoundRect(b.left - pad, b.top - pad, b.right + pad, b.bottom + pad, radius, radius, paint);
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(0x22FFFFFF);
-            for (DrawCommand icon : cmds) {
-                if (icon.type != DrawCommand.TYPE_IMAGE || !id.equals(icon.moduleId)) continue;
-                ModuleBounds s = getCommandBounds(icon);
-                canvas.drawRoundRect(s.left - density, s.top - density, s.right + density,
-                        s.bottom + density, radius / 2f, radius / 2f, paint);
-            }
-        }
+    private static final java.util.regex.Pattern DURABILITY =
+            java.util.regex.Pattern.compile("(\\d+)\\s*/\\s*\\d+");
+
+    private static boolean isArmorCommand(DrawCommand cmd) {
+        return cmd.moduleId != null && cmd.moduleId.toLowerCase(java.util.Locale.ROOT).contains("armor");
+    }
+
+    /** ArmorHUD keeps only item icons and the remaining durability; frames and extra text are dropped. */
+    private static String durabilityText(String text) {
+        if (text == null) return null;
+        java.util.regex.Matcher m = DURABILITY.matcher(text);
+        if (m.find()) return m.group(1);
+        String plain = text.trim();
+        return plain.matches("\\d+") ? plain : null;
+    }
+
+    private static boolean isHiddenArmorPart(DrawCommand cmd) {
+        if (!isArmorCommand(cmd)) return false;
+        if (cmd.type == DrawCommand.TYPE_TEXT) return durabilityText(cmd.text) == null;
+        if (cmd.type != DrawCommand.TYPE_IMAGE) return true;
+        String image = cmd.imageId == null ? "" : cmd.imageId;
+        return image.contains("item_cell") || image.contains("hotbar");
     }
 
     @Override
@@ -707,9 +698,9 @@ public class HudOverlay extends View {
 
         DrawCommand[] cmds = currentDrawCommands();
         if (cmds != null) {
-            drawArmorPanels(canvas, cmds);
             for (DrawCommand cmd : cmds) {
                 if (isHudEditorMode && isHiddenInHudEditor(cmd.moduleId)) continue;
+                if (isHiddenArmorPart(cmd)) continue;
                 paint.setColor(cmd.color);
                 
                 float drawX = cmd.x;
@@ -730,13 +721,13 @@ public class HudOverlay extends View {
                     paint.setTextSize(cmd.size);
                     paint.setStyle(Paint.Style.FILL);
                     
-                    String txt = cmd.text;
+                    String txt = isArmorCommand(cmd) ? durabilityText(cmd.text) : cmd.text;
                     if (txt != null && txt.contains("{DISPLAY_SIZE}")) {
                         txt = txt.replace("{DISPLAY_SIZE}", getWidth() + "x" + getHeight());
                     }
                     
                     int bgColor = Float.floatToRawIntBits(cmd.x3);
-                    if (bgColor != 0 && txt != null && !txt.isEmpty()) {
+                    if (bgColor != 0 && !isArmorCommand(cmd) && txt != null && !txt.isEmpty()) {
                         float textWidth = paint.measureText(txt);
                         float paddingX = 4f;
                         float left = drawX;

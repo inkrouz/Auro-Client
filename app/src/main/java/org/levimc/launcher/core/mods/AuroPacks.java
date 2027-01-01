@@ -23,8 +23,8 @@ import java.util.zip.ZipInputStream;
  * resource pack folder, which the launcher installs and activates on game start.
  */
 public final class AuroPacks {
-    public static final String[] SWING_IDS = {"", "soft", "chop", "side", "stab", "small"};
-    public static final String[] SWING_NAMES = {"Обычная", "Мягкий", "Рубящий", "Боковой", "Укол", "Короткий"};
+    public static final String[] SWING_IDS = {"", "soft", "chop", "side", "stab", "small", "spin", "uppercut", "smash"};
+    public static final String[] SWING_NAMES = {"Обычная", "Мягкий", "Рубящий", "Боковой", "Укол", "Короткий", "Вращение", "Апперкот", "Сокрушение"};
 
     public static final String[] EXTRA_IDS = {"no_clouds", "no_weather", "no_overlay", "crit_sound", "chat_right"};
     public static final String[] EXTRA_NAMES = {"Без облаков", "Без дождя и снега", "Без виньетки и тыквы", "Свой звук удара", "Чат справа сверху"};

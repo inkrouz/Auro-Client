@@ -187,7 +187,8 @@ class GamePackageManager private constructor(
         }
         val missing = cacheRequiredLibs.filter { it in remaining || File(outputDir, it).length() == 0L }
         if (missing.isNotEmpty()) {
-            throw IOException("Minecraft ${gameVersionName.orEmpty()} is missing ${getDeviceAbi()} libraries: ${missing.joinToString()}")
+            throw IOException("Minecraft ${gameVersionName.orEmpty()} is missing ${getDeviceAbi()} libraries: ${missing.joinToString()}. " +
+                "Install the ${getDeviceAbi()} build of this Minecraft version.")
         }
         for (lib in remaining) {
             File(outputDir, lib).delete()
@@ -248,7 +249,9 @@ class GamePackageManager private constructor(
         remaining.toList().forEach { lib ->
             val srcFile = File(source, lib)
             val dstFile = File(destDir, lib)
-            if (srcFile.exists() && srcFile.length() > 0) {
+            // A 32-bit install of the game leaves ELF32 files here; those are
+            // skipped so that the arm64 copy can be taken from the APK.
+            if (srcFile.exists() && srcFile.length() > 0 && matchesProcessBitness(srcFile)) {
                 srcFile.inputStream().use { input ->
                     copyStreamToReadOnlyFile(input, dstFile, srcFile.length())
                 }
@@ -256,6 +259,14 @@ class GamePackageManager private constructor(
                 report("Copied $lib from native lib directory")
             }
         }
+    }
+
+    private fun matchesProcessBitness(file: File): Boolean {
+        val header = ByteArray(5)
+        val read = file.inputStream().use { it.read(header) }
+        val elfClass = if (android.os.Process.is64Bit()) 2 else 1
+        return read == header.size && header[0] == 0x7f.toByte() && header[1] == 'E'.code.toByte() &&
+            header[2] == 'L'.code.toByte() && header[3] == 'F'.code.toByte() && header[4] == elfClass.toByte()
     }
 
     private fun extractFromApk(apkPath: String, outputDir: File, abi: String, remaining: MutableSet<String>) {

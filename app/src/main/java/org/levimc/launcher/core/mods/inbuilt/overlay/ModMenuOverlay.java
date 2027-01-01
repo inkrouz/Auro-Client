@@ -746,69 +746,6 @@ public class ModMenuOverlay {
         }
     }
     
-    /** Switches the bundled resource packs while the game is running. */
-    private void showPacksSection() {
-        ModMenuDialogs.dismissAll();
-        saveVisibleScrollPosition();
-        activeSection = MenuSection.CONFIG;
-        lastConfigModKey = null;
-        modulesContainer.setVisibility(View.VISIBLE);
-        settingsContainer.setVisibility(View.GONE);
-        overlayView.findViewById(R.id.menu_center).setVisibility(View.GONE);
-        overlayView.findViewById(R.id.mod_config_container).setVisibility(View.VISIBLE);
-        overlayView.findViewById(R.id.config_header).setVisibility(View.VISIBLE);
-        ((TextView) overlayView.findViewById(R.id.config_title)).setText("Ресурспаки");
-        ViewGroup content = overlayView.findViewById(R.id.mod_config_content);
-        content.removeAllViews();
-        android.widget.LinearLayout rows = new android.widget.LinearLayout(menuContext);
-        rows.setOrientation(android.widget.LinearLayout.VERTICAL);
-        rows.setPadding(dp(12), dp(6), dp(12), dp(12));
-        addPackRow(rows, "После выбора выйди из мира и зайди снова.", null);
-        android.content.SharedPreferences packs = org.levimc.launcher.core.mods.AuroPacks.prefs();
-        boolean fewer = packs.getBoolean("low_particles", false);
-        addPackRow(rows, (fewer ? "✓ " : "") + "Меньше частиц", () -> {
-            packs.edit().putBoolean("low_particles", !fewer).apply();
-            applyPacksNow();
-        });
-        String[] ids = org.levimc.launcher.core.mods.AuroPacks.SWING_IDS;
-        String current = packs.getString("swing", "");
-        for (int i = 0; i < ids.length; i++) {
-            String id = ids[i];
-            addPackRow(rows, (id.equals(current) ? "✓ " : "") + "Замах: "
-                    + org.levimc.launcher.core.mods.AuroPacks.SWING_NAMES[i], () -> {
-                packs.edit().putString("swing", id).apply();
-                applyPacksNow();
-            });
-        }
-        ScrollView scroll = new ScrollView(menuContext);
-        scroll.addView(rows);
-        content.addView(scroll);
-    }
-
-    private void addPackRow(android.widget.LinearLayout rows, String title, Runnable action) {
-        TextView row = new TextView(menuContext);
-        row.setText(title);
-        row.setTextSize(14);
-        row.setTextColor(action == null ? theme.secondary : theme.text);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(14), 0, dp(14), 0);
-        android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
-        params.topMargin = dp(6);
-        if (action != null) {
-            row.setBackground(theme.shape(theme.raised, 12, true));
-            row.setOnClickListener(v -> action.run());
-        }
-        rows.addView(row, params);
-    }
-
-    private void applyPacksNow() {
-        boolean done = org.levimc.launcher.core.minecraft.BundledResourcePackInstaller.resync();
-        android.widget.Toast.makeText(activity, done ? "Паки обновлены" : "Применится при следующем запуске",
-                android.widget.Toast.LENGTH_SHORT).show();
-        showPacksSection();
-    }
-
     private void showConfigSection(UnifiedMod mod) {
         ModMenuDialogs.dismissAll();
         saveVisibleScrollPosition();
@@ -1237,17 +1174,6 @@ public class ModMenuOverlay {
             categoryViews.add(item);
         }
         allItem.setVisibility(compactMode ? View.VISIBLE : View.GONE);
-        TextView packsItem = new TextView(allItem.getContext());
-        packsItem.setGravity(Gravity.CENTER_VERTICAL);
-        packsItem.setPadding(dp(12), 0, dp(8), 0);
-        packsItem.setTextSize(13);
-        packsItem.setSingleLine(true);
-        packsItem.setText("Паки");
-        packsItem.setTextColor(theme.accent);
-        packsItem.setOnClickListener(v -> showPacksSection());
-        list.addView(packsItem, index + CATEGORY_NAMES.length, new android.widget.LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(36)));
-        categoryViews.add(packsItem);
         updateCategoryLabels();
     }
 

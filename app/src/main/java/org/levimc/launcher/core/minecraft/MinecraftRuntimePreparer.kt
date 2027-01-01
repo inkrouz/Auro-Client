@@ -153,6 +153,7 @@ object MinecraftRuntimePreparer {
 
         //nativeSetupRuntime(modManager.currentVersion?.modsDir?.absolutePath.toString())
         val nativeModResult = loadNativeMods(context, launchIntent, modManager, listener, trace)
+        AuroHooks.install()
 
         try {
             val profileId = MinecraftLauncher.getStorageProfileId(version)

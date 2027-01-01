@@ -36,6 +36,9 @@ import org.levimc.launcher.core.news.ChangelogManager;
 import org.levimc.launcher.core.versions.GameVersion;
 import org.levimc.launcher.core.versions.VersionManager;
 import org.levimc.launcher.databinding.ActivityMainBinding;
+import androidx.core.graphics.ColorUtils;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.Drawable;
 import org.levimc.launcher.settings.FeatureSettings;
 
 import org.levimc.launcher.ui.animation.DynamicAnim;
@@ -521,9 +524,13 @@ public class MainActivity extends BaseActivity {
     private void styleHomeAccents() {
         int accent = UiKit.accent(this);
         int onAccent = ThemePalette.onAccent(accent);
-        GradientDrawable launchFill = new GradientDrawable();
-        launchFill.setCornerRadius(UiKit.dp(this, 14));
-        launchFill.setColor(accent);
+        // Blocky button: flat accent face with a darker bottom edge.
+        GradientDrawable face = new GradientDrawable();
+        face.setColor(accent);
+        GradientDrawable edge = new GradientDrawable();
+        edge.setColor(ColorUtils.blendARGB(accent, Color.BLACK, 0.4f));
+        LayerDrawable launchFill = new LayerDrawable(new Drawable[]{edge, face});
+        launchFill.setLayerInset(1, 0, 0, 0, (int) UiKit.dp(this, 5));
         binding.homeLaunchGroup.setBackground(launchFill);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             binding.homeLaunchGroup.setOutlineSpotShadowColor(accent);
@@ -535,14 +542,12 @@ public class MainActivity extends BaseActivity {
         binding.homeLaunchMenuButton.setImageTintList(ColorStateList.valueOf(onAccent));
         binding.homeLaunchDivider.setBackgroundColor(onAccent);
 
-        UiKit.tintIconChip(binding.homeContentChip, binding.homeContentIcon, UiKit.PINK);
-        UiKit.tintIconChip(binding.homeDownloadChip, binding.homeDownloadIcon, UiKit.ORANGE);
-        UiKit.tintIconChip(binding.homeWorldsChip, binding.homeWorldsIcon, UiKit.BLUE);
-        UiKit.tintIconChip(binding.homeResourcePacksChip, binding.homeResourcePacksIcon, UiKit.PURPLE);
-        UiKit.tintIconChip(binding.homeSkinPacksChip, binding.homeSkinPacksIcon, UiKit.ORANGE);
-        // The CurseForge logo keeps its own colors; only its chip is tinted.
-        UiKit.tintIconChip(binding.homeCurseforgeChip, null, UiKit.ORANGE);
-        UiKit.tintIconChip(binding.homePkgChip, binding.homePkgIcon, UiKit.GREEN);
+        // Hotbar icons share the accent; the CurseForge logo keeps its own colors.
+        ColorStateList iconTint = ColorStateList.valueOf(accent);
+        binding.homeWorldsIcon.setImageTintList(iconTint);
+        binding.homeResourcePacksIcon.setImageTintList(iconTint);
+        binding.homeSkinPacksIcon.setImageTintList(iconTint);
+        binding.homePkgIcon.setImageTintList(iconTint);
     }
 
     private void setLaunchEnabled(boolean enabled) {

@@ -128,6 +128,19 @@ android {
             }
         }
     }
+    // One permanent key (kept in repository secrets) lets a new APK install over the old one.
+    def auroKeystore = System.getenv('AURO_KEYSTORE_PATH')
+    if (auroKeystore) {
+        signingConfigs {
+            debug {
+                storeFile file(auroKeystore)
+                storeType 'PKCS12'
+                storePassword System.getenv('AURO_KEYSTORE_PASSWORD')
+                keyAlias 'auro'
+                keyPassword System.getenv('AURO_KEYSTORE_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled true

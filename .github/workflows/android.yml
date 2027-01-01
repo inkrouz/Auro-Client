@@ -148,6 +148,20 @@ jobs:
           CF_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
         run: echo "curseforge.api_key=${CF_API_KEY}" >> local.properties
 
+      - name: Restore permanent signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.AURO_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.AURO_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then exit 0; fi
+            echo "AURO_KEYSTORE_BASE64 is missing: this APK could not update an installed one." >&2
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/auro.p12"
+          echo "AURO_KEYSTORE_PATH=$RUNNER_TEMP/auro.p12" >> "$GITHUB_ENV"
+          echo "AURO_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+
       - name: Build Debug, Beta and Unsigned Release APKs
         if: env.HAS_GOOGLE_SERVICES == 'true'
         run: ./gradlew assembleDebug assembleBeta assembleRelease

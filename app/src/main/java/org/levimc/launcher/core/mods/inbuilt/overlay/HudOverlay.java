@@ -664,6 +664,39 @@ public class HudOverlay extends View {
         }
     }
 
+    /**
+     * Backdrop for ArmorHUD: one panel around the module and a slot behind each icon.
+     * Fills stay translucent so anything the game draws underneath remains visible.
+     */
+    private void drawArmorPanels(Canvas canvas, DrawCommand[] cmds) {
+        java.util.Set<String> done = new java.util.HashSet<>();
+        float density = getResources().getDisplayMetrics().density;
+        float pad = 5f * density;
+        float radius = 6f * density;
+        for (DrawCommand cmd : cmds) {
+            String id = cmd.moduleId;
+            if (id == null || !id.toLowerCase(java.util.Locale.ROOT).contains("armor")
+                    || !done.add(id) || (isHudEditorMode && isHiddenInHudEditor(id))) continue;
+            ModuleBounds b = getModuleBounds(cmds, id);
+            if (b == null) continue;
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0x66101014);
+            canvas.drawRoundRect(b.left - pad, b.top - pad, b.right + pad, b.bottom + pad, radius, radius, paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(density);
+            paint.setColor(0x55FFFFFF);
+            canvas.drawRoundRect(b.left - pad, b.top - pad, b.right + pad, b.bottom + pad, radius, radius, paint);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0x22FFFFFF);
+            for (DrawCommand icon : cmds) {
+                if (icon.type != DrawCommand.TYPE_IMAGE || !id.equals(icon.moduleId)) continue;
+                ModuleBounds s = getCommandBounds(icon);
+                canvas.drawRoundRect(s.left - density, s.top - density, s.right + density,
+                        s.bottom + density, radius / 2f, radius / 2f, paint);
+            }
+        }
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
@@ -674,6 +707,7 @@ public class HudOverlay extends View {
 
         DrawCommand[] cmds = currentDrawCommands();
         if (cmds != null) {
+            drawArmorPanels(canvas, cmds);
             for (DrawCommand cmd : cmds) {
                 if (isHudEditorMode && isHiddenInHudEditor(cmd.moduleId)) continue;
                 paint.setColor(cmd.color);

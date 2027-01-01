@@ -1192,6 +1192,9 @@ public class InbuiltOverlayManager {
         boolean isShowingMenu = org.levimc.launcher.preloader.PreloaderInput.isShowingMenu();
         boolean isFloatingModMenuButtonHidden = ExternalModBridge.isFloatingModMenuButtonHidden();
         boolean showGameOverlays = isHudScreenOpen && !isShowingMenu && !isPauseOpen;
+        // The floating button stays off inventory, chest and other game screens.
+        boolean forceModMenu = org.levimc.launcher.preloader.PreloaderInput.shouldForceGlobalModMenu();
+        boolean modButtonScreen = forceModMenu || showGameOverlays || isPauseOpen;
         PojavControls.setWorldAvailable(isHudScreenOpen || isPauseOpen);
         boolean hideLauncherOverlays = launcherHudHidden && manager.isLauncherHudHideEnabled();
         if (!showGameOverlays && hasPressedKeybinds) activity.runOnUiThread(this::releaseKeybinds);
@@ -1219,6 +1222,7 @@ public class InbuiltOverlayManager {
         stateHash = 31L * stateHash + (isPauseOpen ? 1L : 0L);
         stateHash = 31L * stateHash + (isHudScreenOpen ? 1L : 0L);
         stateHash = 31L * stateHash + (isShowingMenu ? 1L : 0L);
+        stateHash = 31L * stateHash + (forceModMenu ? 1L : 0L);
         stateHash = 31L * stateHash + (isFloatingModMenuButtonHidden ? 1L : 0L);
         stateHash = 31L * stateHash + (hudEditorMode ? 1L : 0L);
         stateHash = 31L * stateHash + (hotbarVisible ? 1L : 0L);
@@ -1240,7 +1244,7 @@ public class InbuiltOverlayManager {
             if (logcatManager != null) logcatManager.setGameHudHidden(hideLauncherOverlays);
             if (modMenuButton != null) {
                 int visibility = !hideLauncherOverlays && !isFloatingModMenuButtonHidden && !hudEditorMode &&
-                        (!isPauseOnly || (isPauseOpen && isShowingMenu))
+                        (isPauseOnly ? isPauseOpen && isShowingMenu : modButtonScreen)
                         ? android.view.View.VISIBLE
                         : android.view.View.GONE;
                 modMenuButton.setVisibility(visibility);

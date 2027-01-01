@@ -3,6 +3,7 @@
 #include <jni.h>
 #include <link.h>
 
+#include <atomic>
 #include <cstdint>
 #include <cstring>
 
@@ -19,8 +20,14 @@ constexpr uint32_t kExpected[] = {0xa9ba7bfd, 0xa9016ffc, 0xa90267fa, 0xa9035ff8
 using Ctor = void *(*)(void *, void *, bool, bool, void *, bool, void *, void *);
 Ctor original = nullptr;
 
+// Diagnostics: how often the settings screen was built and with which flags.
+std::atomic<int> calls{0};
+std::atomic<int> lastFlags{0};
+
 void *detour(void *self, void *model, bool isGlobal, bool reloadOnExit, void *packId, bool flag,
              void *a6, void *a7) {
+    lastFlags = (isGlobal ? 1 : 0) | (reloadOnExit ? 2 : 0);
+    ++calls;
     if (!isGlobal) {  // opened from inside a world
         isGlobal = true;
         reloadOnExit = true;
@@ -36,19 +43,23 @@ int findGame(dl_phdr_info *info, size_t, void *out) {
 
 }  // namespace
 
-extern "C" JNIEXPORT jboolean JNICALL
+// 0 = installed, 1 = game library not found, 2 = other game build, 3 = hook failed.
+extern "C" JNIEXPORT jint JNICALL
 Java_org_levimc_launcher_core_minecraft_AuroHooks_nativeInstall(JNIEnv *, jclass) {
-    if (original) return JNI_TRUE;
+    if (original) return 0;
     uintptr_t base = 0;
     dl_iterate_phdr(findGame, &base);
-    if (!base) return JNI_FALSE;
+    if (!base) return 1;
     auto *target = reinterpret_cast<void *>(base + kOffset);
-    if (std::memcmp(target, kExpected, sizeof(kExpected)) != 0) {
-        __android_log_write(ANDROID_LOG_WARN, "AuroHooks", "Unknown game build, not hooking");
-        return JNI_FALSE;
-    }
+    if (std::memcmp(target, kExpected, sizeof(kExpected)) != 0) return 2;
     bool ok = pl::memory::hook(target, reinterpret_cast<void *>(&detour),
                                reinterpret_cast<void **>(&original)) == 0;
     __android_log_print(ANDROID_LOG_INFO, "AuroHooks", "Settings hook installed: %d", ok);
-    return ok ? JNI_TRUE : JNI_FALSE;
+    return ok ? 0 : 3;
+}
+
+// Call count in the upper bits, last original flags in the lower two.
+extern "C" JNIEXPORT jint JNICALL
+Java_org_levimc_launcher_core_minecraft_AuroHooks_nativeState(JNIEnv *, jclass) {
+    return (calls.load() << 2) | lastFlags.load();
 }

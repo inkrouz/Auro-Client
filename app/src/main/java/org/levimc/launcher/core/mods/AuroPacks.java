@@ -129,11 +129,24 @@ public final class AuroPacks {
     private static void manifest(File pack, String name) throws IOException {
         String header = UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)).toString();
         String module = UUID.nameUUIDFromBytes((name + " module").getBytes(StandardCharsets.UTF_8)).toString();
-        String version = "[1,0," + (System.currentTimeMillis() / 1000 % 1000000) + "]";
+        // Derived from the content: an in-game refresh must not rename a pack the game already knows.
+        String version = "[1,0," + contentHash(pack) + "]";
         write(new File(pack, "manifest.json"), "{\"format_version\":2,\"header\":{\"name\":\"" + name
                 + "\",\"description\":\"AuroClient\",\"uuid\":\"" + header + "\",\"version\":" + version
                 + ",\"min_engine_version\":[1,21,50]},\"modules\":[{\"type\":\"resources\",\"uuid\":\""
                 + module + "\",\"version\":" + version + "}]}");
+    }
+
+    private static int contentHash(File file) throws IOException {
+        File[] children = file.listFiles();
+        if (children == null) {
+            return file.getName().equals("manifest.json") ? 0
+                    : (31 * file.getName().hashCode() + java.util.Arrays.hashCode(Files.readAllBytes(file.toPath()))) & 0xFFFFF;
+        }
+        java.util.Arrays.sort(children);
+        int hash = 1;
+        for (File child : children) hash = (31 * hash + contentHash(child)) & 0xFFFFF;
+        return hash;
     }
 
     private static void write(File file, String text) throws IOException {

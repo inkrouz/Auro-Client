@@ -822,7 +822,8 @@ public class ModMenuOverlay {
         updateNavigationItem(navSettings, compactNavSettings, false);
         updateNavigationItem(navHudEditor, compactNavHudEditor, false);
         
-        boolean narrow = true; // settings take the whole area under the top bar
+        boolean narrow = compactMode || (menuContainer != null && menuContainer.getWidth() > 0
+                && menuContainer.getWidth() < dp(600));
         updatePageTitle(R.string.mod_menu_modules, false);
         modulesContainer.setVisibility(View.VISIBLE);
         if (overlayView != null) overlayView.findViewById(R.id.menu_center).setVisibility(narrow ? View.GONE : View.VISIBLE);
@@ -1077,6 +1078,11 @@ public class ModMenuOverlay {
 
     private void applyCompactModeLayout(boolean compact) {
         if (menuContainer == null) return;
+        if (modMenuSidebar != null) {
+            ViewGroup.LayoutParams params = modMenuSidebar.getLayoutParams();
+            params.width = dp(sidebarCollapsed ? 48 : 176);
+            modMenuSidebar.setLayoutParams(params);
+        }
         setNavigationMode(navModules, compactNavModules, R.string.mod_menu_modules, compact);
         setNavigationMode(navHudEditor, compactNavHudEditor, R.string.mod_menu_hud_editor, compact);
         setNavigationMode(navSettings, compactNavSettings, R.string.mm_customize, compact);
@@ -1225,21 +1231,23 @@ public class ModMenuOverlay {
                 showModulesSection();
                 applyFilters();
             });
+            item.setVisibility(compactMode ? View.GONE : View.VISIBLE);
             list.addView(item, index + i, new android.widget.LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)));
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(36)));
             categoryViews.add(item);
         }
-        allItem.setVisibility(View.GONE);
-        TextView packs = new TextView(allItem.getContext());
-        packs.setGravity(Gravity.CENTER_VERTICAL);
-        packs.setPadding(dp(12), 0, dp(12), 0);
-        packs.setTextSize(13);
-        packs.setText("Паки");
-        packs.setTextColor(theme.accent);
-        packs.setOnClickListener(v -> showPacksSection());
-        list.addView(packs, index + CATEGORY_NAMES.length, new android.widget.LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)));
-        categoryViews.add(packs);
+        allItem.setVisibility(compactMode ? View.VISIBLE : View.GONE);
+        TextView packsItem = new TextView(allItem.getContext());
+        packsItem.setGravity(Gravity.CENTER_VERTICAL);
+        packsItem.setPadding(dp(12), 0, dp(8), 0);
+        packsItem.setTextSize(13);
+        packsItem.setSingleLine(true);
+        packsItem.setText("Паки");
+        packsItem.setTextColor(theme.accent);
+        packsItem.setOnClickListener(v -> showPacksSection());
+        list.addView(packsItem, index + CATEGORY_NAMES.length, new android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(36)));
+        categoryViews.add(packsItem);
         updateCategoryLabels();
     }
 
@@ -1251,8 +1259,12 @@ public class ModMenuOverlay {
             }
             TextView item = categoryViews.get(i);
             item.setText(CATEGORY_NAMES[i] + "   " + count);
-            item.setTextColor(i == category ? theme.text : theme.secondary);
-            item.setBackground(i == category ? theme.shape(theme.selected, 12, false) : null);
+            item.setTextColor(i == category ? 0xFFFFFFFF : theme.secondary);
+            android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                    new int[]{0xFF6D4AFF, 0xFF0F9E90});
+            pill.setCornerRadius(dp(18));
+            item.setBackground(i == category ? pill : null);
         }
     }
 
@@ -1381,7 +1393,10 @@ public class ModMenuOverlay {
         if (panel != null) panel.setBackground(theme.panel(opacity));
         if (modMenuSidebar != null) {
             int rail = (theme.sidebar & 0xFFFFFF) | (Math.round(Math.min(100, opacity) * 2.55f) << 24);
-            modMenuSidebar.setBackgroundColor(rail);
+            android.graphics.drawable.GradientDrawable side = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    new int[]{(ModMenuTheme.mix(theme.sidebar, 0xFF6D4AFF, 0.22f) & 0xFFFFFF) | (rail & 0xFF000000), rail});
+            modMenuSidebar.setBackground(side);
         }
     }
     
@@ -1607,9 +1622,33 @@ public class ModMenuOverlay {
             params.setMargins(x, y, 0, 0);
             menuContainer.setLayoutParams(params);
         }
-        sidebarCollapsed = false; // navigation is a bar across the top
+        boolean collapsed = compactMode || width < dp(560);
+        int sidebarWidth = collapsed ? 48 : width < dp(680) ? 156 : 176;
+        ViewGroup.LayoutParams sidebarParams = modMenuSidebar.getLayoutParams();
+        boolean navigationChanged = sidebarCollapsed != collapsed || sidebarParams.width != dp(sidebarWidth);
+        sidebarCollapsed = collapsed;
+        if (sidebarParams.width != dp(sidebarWidth)) {
+            sidebarParams.width = dp(sidebarWidth);
+            modMenuSidebar.setLayoutParams(sidebarParams);
+        }
+        int padding = dp(sidebarCollapsed ? 4 : 8);
+        if (modMenuSidebar.getPaddingLeft() != padding || modMenuSidebar.getPaddingRight() != padding) {
+            modMenuSidebar.setPadding(padding, 0, padding, 0);
+        }
+        if (navigationChanged || overlayView.findViewById(R.id.menu_brand_labels).getVisibility() != (collapsed ? View.GONE : View.VISIBLE)) {
+            ((android.widget.LinearLayout) overlayView.findViewById(R.id.menu_brand)).setGravity(
+                    sidebarCollapsed ? Gravity.CENTER : Gravity.CENTER_VERTICAL | Gravity.START);
+            overlayView.findViewById(R.id.menu_brand_labels).setVisibility(sidebarCollapsed ? View.GONE : View.VISIBLE);
+            overlayView.findViewById(R.id.menu_navigation_label).setVisibility(sidebarCollapsed ? View.GONE : View.VISIBLE);
+            overlayView.findViewById(R.id.menu_sidebar_footer).setVisibility(sidebarCollapsed ? View.GONE : View.VISIBLE);
+            overlayView.findViewById(R.id.search_container).setVisibility(sidebarCollapsed ? View.GONE : View.VISIBLE);
+            overlayView.findViewById(R.id.btn_menu_search).setVisibility(sidebarCollapsed ? View.VISIBLE : View.GONE);
+            setNavigationMode(navModules, compactNavModules, R.string.mod_menu_modules, compactMode);
+            setNavigationMode(navHudEditor, compactNavHudEditor, R.string.mod_menu_hud_editor, compactMode);
+            setNavigationMode(navSettings, compactNavSettings, R.string.mm_customize, compactMode);
+        }
         if (modsLayoutManager != null) {
-            int columns = ModMenuGeometry.columns(Math.max(1, width - dp(24)),
+            int columns = ModMenuGeometry.columns(Math.max(1, width - dp(sidebarWidth + 24)),
                     activity.getResources().getDisplayMetrics().density, compactMode);
             if (modsLayoutManager.getSpanCount() != columns) modsLayoutManager.setSpanCount(columns);
         }

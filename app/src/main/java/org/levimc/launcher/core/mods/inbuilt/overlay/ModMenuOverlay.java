@@ -746,6 +746,69 @@ public class ModMenuOverlay {
         }
     }
     
+    /** Switches the bundled resource packs while the game is running. */
+    private void showPacksSection() {
+        ModMenuDialogs.dismissAll();
+        saveVisibleScrollPosition();
+        activeSection = MenuSection.CONFIG;
+        lastConfigModKey = null;
+        modulesContainer.setVisibility(View.VISIBLE);
+        settingsContainer.setVisibility(View.GONE);
+        overlayView.findViewById(R.id.menu_center).setVisibility(View.GONE);
+        overlayView.findViewById(R.id.mod_config_container).setVisibility(View.VISIBLE);
+        overlayView.findViewById(R.id.config_header).setVisibility(View.VISIBLE);
+        ((TextView) overlayView.findViewById(R.id.config_title)).setText("Ресурспаки");
+        ViewGroup content = overlayView.findViewById(R.id.mod_config_content);
+        content.removeAllViews();
+        android.widget.LinearLayout rows = new android.widget.LinearLayout(menuContext);
+        rows.setOrientation(android.widget.LinearLayout.VERTICAL);
+        rows.setPadding(dp(12), dp(6), dp(12), dp(12));
+        addPackRow(rows, "После выбора выйди из мира и зайди снова.", null);
+        android.content.SharedPreferences packs = org.levimc.launcher.core.mods.AuroPacks.prefs();
+        boolean fewer = packs.getBoolean("low_particles", false);
+        addPackRow(rows, (fewer ? "✓ " : "") + "Меньше частиц", () -> {
+            packs.edit().putBoolean("low_particles", !fewer).apply();
+            applyPacksNow();
+        });
+        String[] ids = org.levimc.launcher.core.mods.AuroPacks.SWING_IDS;
+        String current = packs.getString("swing", "");
+        for (int i = 0; i < ids.length; i++) {
+            String id = ids[i];
+            addPackRow(rows, (id.equals(current) ? "✓ " : "") + "Замах: "
+                    + org.levimc.launcher.core.mods.AuroPacks.SWING_NAMES[i], () -> {
+                packs.edit().putString("swing", id).apply();
+                applyPacksNow();
+            });
+        }
+        ScrollView scroll = new ScrollView(menuContext);
+        scroll.addView(rows);
+        content.addView(scroll);
+    }
+
+    private void addPackRow(android.widget.LinearLayout rows, String title, Runnable action) {
+        TextView row = new TextView(menuContext);
+        row.setText(title);
+        row.setTextSize(14);
+        row.setTextColor(action == null ? theme.secondary : theme.text);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(14), 0, dp(14), 0);
+        android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+        params.topMargin = dp(6);
+        if (action != null) {
+            row.setBackground(theme.shape(theme.raised, 12, true));
+            row.setOnClickListener(v -> action.run());
+        }
+        rows.addView(row, params);
+    }
+
+    private void applyPacksNow() {
+        boolean done = org.levimc.launcher.core.minecraft.BundledResourcePackInstaller.resync();
+        android.widget.Toast.makeText(activity, done ? "Паки обновлены" : "Применится при следующем запуске",
+                android.widget.Toast.LENGTH_SHORT).show();
+        showPacksSection();
+    }
+
     private void showConfigSection(UnifiedMod mod) {
         ModMenuDialogs.dismissAll();
         saveVisibleScrollPosition();
@@ -1015,11 +1078,6 @@ public class ModMenuOverlay {
 
     private void applyCompactModeLayout(boolean compact) {
         if (menuContainer == null) return;
-        if (modMenuSidebar != null) {
-            ViewGroup.LayoutParams params = modMenuSidebar.getLayoutParams();
-            params.width = dp(sidebarCollapsed ? 48 : 176);
-            modMenuSidebar.setLayoutParams(params);
-        }
         setNavigationMode(navModules, compactNavModules, R.string.mod_menu_modules, compact);
         setNavigationMode(navHudEditor, compactNavHudEditor, R.string.mod_menu_hud_editor, compact);
         setNavigationMode(navSettings, compactNavSettings, R.string.mm_customize, compact);
@@ -1168,17 +1226,26 @@ public class ModMenuOverlay {
                 showModulesSection();
                 applyFilters();
             });
-            item.setVisibility(compactMode ? View.GONE : View.VISIBLE);
             list.addView(item, index + i, new android.widget.LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, dp(36)));
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)));
             categoryViews.add(item);
         }
-        allItem.setVisibility(compactMode ? View.VISIBLE : View.GONE);
+        allItem.setVisibility(View.GONE);
+        TextView packs = new TextView(allItem.getContext());
+        packs.setGravity(Gravity.CENTER_VERTICAL);
+        packs.setPadding(dp(12), 0, dp(12), 0);
+        packs.setTextSize(13);
+        packs.setText("Паки");
+        packs.setTextColor(theme.accent);
+        packs.setOnClickListener(v -> showPacksSection());
+        list.addView(packs, index + CATEGORY_NAMES.length, new android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(36)));
+        categoryViews.add(packs);
         updateCategoryLabels();
     }
 
     private void updateCategoryLabels() {
-        for (int i = 0; i < categoryViews.size(); i++) {
+        for (int i = 0; i < CATEGORY_NAMES.length && i < categoryViews.size(); i++) {
             int count = 0;
             for (UnifiedMod mod : allMods) {
                 if (i == 0 || categoryOf(mod) == i) count++;
@@ -1541,33 +1608,9 @@ public class ModMenuOverlay {
             params.setMargins(x, y, 0, 0);
             menuContainer.setLayoutParams(params);
         }
-        boolean collapsed = compactMode || width < dp(560);
-        int sidebarWidth = collapsed ? 48 : width < dp(680) ? 156 : 176;
-        ViewGroup.LayoutParams sidebarParams = modMenuSidebar.getLayoutParams();
-        boolean navigationChanged = sidebarCollapsed != collapsed || sidebarParams.width != dp(sidebarWidth);
-        sidebarCollapsed = collapsed;
-        if (sidebarParams.width != dp(sidebarWidth)) {
-            sidebarParams.width = dp(sidebarWidth);
-            modMenuSidebar.setLayoutParams(sidebarParams);
-        }
-        int padding = dp(sidebarCollapsed ? 4 : 8);
-        if (modMenuSidebar.getPaddingLeft() != padding || modMenuSidebar.getPaddingRight() != padding) {
-            modMenuSidebar.setPadding(padding, 0, padding, 0);
-        }
-        if (navigationChanged || overlayView.findViewById(R.id.menu_brand_labels).getVisibility() != (collapsed ? View.GONE : View.VISIBLE)) {
-            ((android.widget.LinearLayout) overlayView.findViewById(R.id.menu_brand)).setGravity(
-                    sidebarCollapsed ? Gravity.CENTER : Gravity.CENTER_VERTICAL | Gravity.START);
-            overlayView.findViewById(R.id.menu_brand_labels).setVisibility(sidebarCollapsed ? View.GONE : View.VISIBLE);
-            overlayView.findViewById(R.id.menu_navigation_label).setVisibility(sidebarCollapsed ? View.GONE : View.VISIBLE);
-            overlayView.findViewById(R.id.menu_sidebar_footer).setVisibility(sidebarCollapsed ? View.GONE : View.VISIBLE);
-            overlayView.findViewById(R.id.search_container).setVisibility(sidebarCollapsed ? View.GONE : View.VISIBLE);
-            overlayView.findViewById(R.id.btn_menu_search).setVisibility(sidebarCollapsed ? View.VISIBLE : View.GONE);
-            setNavigationMode(navModules, compactNavModules, R.string.mod_menu_modules, compactMode);
-            setNavigationMode(navHudEditor, compactNavHudEditor, R.string.mod_menu_hud_editor, compactMode);
-            setNavigationMode(navSettings, compactNavSettings, R.string.mm_customize, compactMode);
-        }
+        sidebarCollapsed = false; // navigation is a bar across the top
         if (modsLayoutManager != null) {
-            int columns = ModMenuGeometry.columns(Math.max(1, width - dp(sidebarWidth + 24)),
+            int columns = ModMenuGeometry.columns(Math.max(1, width - dp(24)),
                     activity.getResources().getDisplayMetrics().density, compactMode);
             if (modsLayoutManager.getSpanCount() != columns) modsLayoutManager.setSpanCount(columns);
         }

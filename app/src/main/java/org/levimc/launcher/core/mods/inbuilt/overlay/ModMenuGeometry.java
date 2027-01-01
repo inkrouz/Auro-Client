@@ -31,6 +31,6 @@ final class ModMenuGeometry {
     }
 
     static int columns(int contentWidth, float density, boolean list) {
-        return 1;
+        return list ? 1 : clamp(Math.round(contentWidth / density) / 180, 1, 4);
     }
 }

@@ -40,6 +40,10 @@ public final class BundledResourcePackInstaller {
     private static Set<String> lastLoaded;
     private static File[] lastDirs;
 
+    static File[] gameDirs() {
+        return lastDirs == null ? new File[0] : lastDirs.clone();
+    }
+
     /** Rebuilds the bundled packs from the current settings and installs them again. */
     public static boolean resync() {
         if (lastMods == null) return false;

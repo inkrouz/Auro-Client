@@ -746,6 +746,59 @@ public class ModMenuOverlay {
         }
     }
     
+    private void showPacksSection() {
+        ModMenuDialogs.dismissAll();
+        saveVisibleScrollPosition();
+        activeSection = MenuSection.CONFIG;
+        lastConfigModKey = null;
+        modulesContainer.setVisibility(View.VISIBLE);
+        settingsContainer.setVisibility(View.GONE);
+        overlayView.findViewById(R.id.menu_center).setVisibility(View.GONE);
+        overlayView.findViewById(R.id.mod_config_container).setVisibility(View.VISIBLE);
+        overlayView.findViewById(R.id.config_header).setVisibility(View.VISIBLE);
+        ((TextView) overlayView.findViewById(R.id.config_title)).setText("Ресурспаки");
+        ViewGroup content = overlayView.findViewById(R.id.mod_config_content);
+        content.removeAllViews();
+        android.widget.LinearLayout rows = new android.widget.LinearLayout(menuContext);
+        rows.setOrientation(android.widget.LinearLayout.VERTICAL);
+        rows.setPadding(dp(12), dp(6), dp(12), dp(12));
+        addPackRow(rows, "После выбора перезапусти игру.", null);
+        java.util.List<org.levimc.launcher.core.minecraft.AuroGlobalPacks.Entry> packs =
+                org.levimc.launcher.core.minecraft.AuroGlobalPacks.list();
+        if (packs.isEmpty()) addPackRow(rows, "Установленных паков не найдено", null);
+        for (org.levimc.launcher.core.minecraft.AuroGlobalPacks.Entry pack : packs) {
+            addPackRow(rows, (pack.active ? "Убрать: " : "Добавить: ") + pack.name, () -> {
+                try {
+                    org.levimc.launcher.core.minecraft.AuroGlobalPacks.toggle(pack);
+                } catch (java.io.IOException error) {
+                    android.widget.Toast.makeText(activity, "Не удалось сохранить",
+                            android.widget.Toast.LENGTH_SHORT).show();
+                }
+                showPacksSection();
+            });
+        }
+        ScrollView scroll = new ScrollView(menuContext);
+        scroll.addView(rows);
+        content.addView(scroll);
+    }
+
+    private void addPackRow(android.widget.LinearLayout rows, String title, Runnable action) {
+        TextView row = new TextView(menuContext);
+        row.setText(title);
+        row.setTextSize(14);
+        row.setTextColor(action == null ? theme.secondary : theme.text);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(14), 0, dp(14), 0);
+        android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+        params.topMargin = dp(6);
+        if (action != null) {
+            row.setBackground(theme.shape(theme.raised, 12, true));
+            row.setOnClickListener(v -> action.run());
+        }
+        rows.addView(row, params);
+    }
+
     private void showConfigSection(UnifiedMod mod) {
         ModMenuDialogs.dismissAll();
         saveVisibleScrollPosition();
@@ -1174,6 +1227,17 @@ public class ModMenuOverlay {
             categoryViews.add(item);
         }
         allItem.setVisibility(compactMode ? View.VISIBLE : View.GONE);
+        TextView packsItem = new TextView(allItem.getContext());
+        packsItem.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        packsItem.setPadding(dp(12), 0, dp(8), 0);
+        packsItem.setTextSize(13);
+        packsItem.setSingleLine(true);
+        packsItem.setText("Паки");
+        packsItem.setTextColor(theme.accent);
+        packsItem.setOnClickListener(v -> showPacksSection());
+        list.addView(packsItem, index + CATEGORY_NAMES.length, new android.widget.LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(36)));
+        categoryViews.add(packsItem);
         updateCategoryLabels();
     }
 

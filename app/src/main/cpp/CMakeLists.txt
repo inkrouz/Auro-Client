@@ -14,6 +14,3 @@ add_subdirectory(libHttpClient/Build/libHttpClient.Android)
 add_subdirectory(worldtools)
 
 add_library(discord_partner_sdk SHARED discord_stub.cpp)
-
-add_library(aurohooks SHARED aurohooks.cpp)
-target_link_libraries(aurohooks preloader log)

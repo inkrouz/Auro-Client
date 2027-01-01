@@ -253,7 +253,6 @@ final class ModMenuSettingsView {
         control.setContentDescription(context.getString(title));
         theme.toggle(control);
         row.addView(control, new LinearLayout.LayoutParams(theme.dp(44), theme.dp(40)));
-        row.setOnClickListener(v -> control.setChecked(!control.isChecked()));
         return control;
     }
 

@@ -95,7 +95,6 @@ public class ModConfigView {
                     control.setOnCheckedChangeListener((button, checked) -> update.accept(checked ? "true" : "false"));
                     row.addView(control, new LinearLayout.LayoutParams(theme.dp(44), theme.dp(40)));
                     card.addView(row, new LinearLayout.LayoutParams(-1, -2));
-                    row.setOnClickListener(v -> control.setChecked(!control.isChecked()));
                     break;
                 }
                 case SLIDER_INT: {

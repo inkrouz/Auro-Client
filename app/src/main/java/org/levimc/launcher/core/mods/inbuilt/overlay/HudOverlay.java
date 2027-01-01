@@ -667,8 +667,15 @@ public class HudOverlay extends View {
     private static final java.util.regex.Pattern DURABILITY =
             java.util.regex.Pattern.compile("(\\d+)\\s*/\\s*\\d+");
 
-    private static boolean isArmorCommand(DrawCommand cmd) {
-        return cmd.moduleId != null && cmd.moduleId.toLowerCase(java.util.Locale.ROOT).contains("armor");
+    private static final java.util.regex.Pattern ARMOR_TEXT =
+            java.util.regex.Pattern.compile("\\d+\\s*dmg.*\\d+\\s*/\\s*\\d+");
+    /** Module ids recognised as ArmorHUD by what they draw, in case the id itself does not say so. */
+    private final java.util.Set<String> armorModules = new java.util.HashSet<>();
+
+    private boolean isArmorCommand(DrawCommand cmd) {
+        if (cmd.moduleId == null) return cmd.text != null && ARMOR_TEXT.matcher(cmd.text).find();
+        return armorModules.contains(cmd.moduleId)
+                || cmd.moduleId.toLowerCase(java.util.Locale.ROOT).contains("armor");
     }
 
     /** ArmorHUD keeps only item icons and the remaining durability; frames and extra text are dropped. */
@@ -680,12 +687,13 @@ public class HudOverlay extends View {
         return plain.matches("\\d+") ? plain : null;
     }
 
-    private static boolean isHiddenArmorPart(DrawCommand cmd) {
+    private boolean isHiddenArmorPart(DrawCommand cmd) {
         if (!isArmorCommand(cmd)) return false;
         if (cmd.type == DrawCommand.TYPE_TEXT) return durabilityText(cmd.text) == null;
         if (cmd.type != DrawCommand.TYPE_IMAGE) return true;
         String image = cmd.imageId == null ? "" : cmd.imageId;
-        return image.contains("item_cell") || image.contains("hotbar");
+        return image.contains("item_cell") || image.contains("hotbar")
+                || image.contains("slot") || image.contains("frame");
     }
 
     @Override
@@ -698,6 +706,11 @@ public class HudOverlay extends View {
 
         DrawCommand[] cmds = currentDrawCommands();
         if (cmds != null) {
+            for (DrawCommand cmd : cmds) {
+                if (cmd.moduleId != null && cmd.text != null && ARMOR_TEXT.matcher(cmd.text).find()) {
+                    armorModules.add(cmd.moduleId);
+                }
+            }
             for (DrawCommand cmd : cmds) {
                 if (isHudEditorMode && isHiddenInHudEditor(cmd.moduleId)) continue;
                 if (isHiddenArmorPart(cmd)) continue;

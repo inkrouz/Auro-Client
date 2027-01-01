@@ -18,7 +18,7 @@ final class BundledMods {
 
     static void install(File modsDir) {
         File target = new File(modsDir, "AuroClient");
-        File marker = new File(target, ".bundled-" + VERSION);
+        File marker = new File(target, ".bundled-" + VERSION + "-icon2");
         if (marker.exists()) {
             AuroPacks.apply(modsDir);
             return;

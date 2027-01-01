@@ -822,8 +822,7 @@ public class ModMenuOverlay {
         updateNavigationItem(navSettings, compactNavSettings, false);
         updateNavigationItem(navHudEditor, compactNavHudEditor, false);
         
-        boolean narrow = compactMode || (menuContainer != null && menuContainer.getWidth() > 0
-                && menuContainer.getWidth() < dp(600));
+        boolean narrow = true; // settings take the whole area under the top bar
         updatePageTitle(R.string.mod_menu_modules, false);
         modulesContainer.setVisibility(View.VISIBLE);
         if (overlayView != null) overlayView.findViewById(R.id.menu_center).setVisibility(narrow ? View.GONE : View.VISIBLE);

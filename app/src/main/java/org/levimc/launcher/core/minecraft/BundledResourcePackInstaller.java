@@ -42,25 +42,6 @@ public final class BundledResourcePackInstaller {
         return lastDirs == null ? new File[0] : lastDirs.clone();
     }
 
-    /** Rebuilds the bundled packs from the current settings and installs them again. */
-    public static boolean resync() {
-        if (lastMods == null) return false;
-        try {
-            for (Mod mod : lastMods) {
-                if (mod == null || mod.getModRootPath() == null) continue;
-                File root = new File(String.valueOf(mod.getModRootPath()));
-                if ("AuroClient".equals(root.getName())) {
-                    org.levimc.launcher.core.mods.AuroPacks.apply(root.getParentFile());
-                }
-            }
-            sync(lastMods, lastLoaded, lastDirs);
-            return true;
-        } catch (IOException | RuntimeException e) {
-            android.util.Log.w("BundledPacks", "Cannot refresh packs", e);
-            return false;
-        }
-    }
-
     /** The game data folders of the running instance, known once the packs were installed at launch. */
     public static List<File> gameDataDirs() {
         List<File> result = new ArrayList<>();

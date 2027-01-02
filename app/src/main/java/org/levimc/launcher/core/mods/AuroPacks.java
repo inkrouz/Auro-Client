@@ -26,8 +26,8 @@ public final class AuroPacks {
     public static final String[] SWING_IDS = {"", "soft", "chop", "side", "stab", "small", "spin", "uppercut", "smash", "push", "slash", "wave", "twist", "lift", "shake"};
     public static final String[] SWING_NAMES = {"Обычная", "Мягкий", "Рубящий", "Боковой", "Укол", "Короткий", "Вращение", "Апперкот", "Сокрушение", "Толчок", "Косой", "Волна", "Кручение", "Подброс", "Тряска"};
 
-    public static final String[] EXTRA_IDS = {"hit_ring", "no_clouds", "no_weather", "no_overlay", "crit_sound", "chat_right"};
-    public static final String[] EXTRA_NAMES = {"Без облаков", "Без дождя и снега", "Без виньетки и тыквы", "Свой звук удара", "Чат справа сверху"};
+    public static final String[] EXTRA_IDS = {"no_clouds", "no_weather", "no_overlay", "crit_sound", "chat_right", "hit_ring"};
+    public static final String[] EXTRA_NAMES = {"Без облаков", "Без дождя и снега", "Без виньетки и тыквы", "Свой звук удара", "Чат справа сверху", "PvP-кольцо при крите"};
 
     public static SharedPreferences prefs() {
         return LauncherApplication.getContext().getSharedPreferences("auro_packs", Context.MODE_PRIVATE);

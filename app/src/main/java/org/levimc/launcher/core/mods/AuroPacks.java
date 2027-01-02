@@ -80,6 +80,13 @@ public final class AuroPacks {
 
     private static void extras(File root) throws IOException {
         SharedPreferences p = prefs();
+        // The game hides "+" inside a world (#can_move is false); this pack always shows it.
+        File ui = new File(root, "auro_ui");
+        delete(ui);
+        write(new File(ui, "ui/resource_packs_screen.json"),
+                "{\"namespace\":\"resource_packs\",\"selected_pack_plus_button@resource_packs.selected_pack_movement_button\":{\"$visible_binding_name\":\"\"}}");
+        manifest(ui, "Auro Global Packs Button");
+
         File clean = new File(root, "auro_clean");
         delete(clean);
         String[][] toggles = {{"no_clouds", "textures/environment/clouds.png"},

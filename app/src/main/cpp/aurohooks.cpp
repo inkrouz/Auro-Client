@@ -62,6 +62,37 @@ bool showAddButton(uintptr_t base) {
     return true;
 }
 
+// Selecting a pack still shows no "Activate" button: other checks in the same screen
+// code ask isPreGame() too. Every call to it near the "+" check becomes `mov w0, #1`.
+constexpr uintptr_t kScanRadius = 0x10000;
+std::atomic<int> preGamePatched{0};
+
+void forcePreGame(uintptr_t base) {
+    // The function called right before the patched branch is isPreGame().
+    const uintptr_t call = base + kCanAddOffset + (kPreGameBranch - 1) * 4;
+    const uint32_t bl = kCanAdd[kPreGameBranch - 1];
+    const auto displacement = static_cast<int32_t>(bl << 6) >> 6;  // signed imm26
+    const uintptr_t isPreGame = call + static_cast<intptr_t>(displacement) * 4;
+
+    const auto size = static_cast<uintptr_t>(sysconf(_SC_PAGESIZE));
+    const uintptr_t middle = base + kCanAddOffset;
+    for (uintptr_t at = middle - kScanRadius; at < middle + kScanRadius; at += 4) {
+        auto *code = reinterpret_cast<uint32_t *>(at);
+        const uint32_t word = *code;
+        if ((word & 0xfc000000) != 0x94000000) continue;  // not a BL
+        const auto imm = static_cast<int32_t>(word << 6) >> 6;
+        if (at + static_cast<intptr_t>(imm) * 4 != isPreGame) continue;
+        auto *page = reinterpret_cast<void *>(at & ~(size - 1));
+        if (mprotect(page, size, PROT_READ | PROT_WRITE | PROT_EXEC) != 0) continue;
+        *code = 0x52800020;  // mov w0, #1
+        mprotect(page, size, PROT_READ | PROT_EXEC);
+        __builtin___clear_cache(reinterpret_cast<char *>(code), reinterpret_cast<char *>(code + 1));
+        ++preGamePatched;
+    }
+    __android_log_print(ANDROID_LOG_INFO, "AuroHooks", "isPreGame calls patched: %d",
+                        preGamePatched.load());
+}
+
 }  // namespace
 
 // 0 = installed, 1 = game library not found, 2 = other game build, 3 = hook failed,
@@ -78,7 +109,14 @@ Java_org_levimc_launcher_core_minecraft_AuroHooks_nativeInstall(JNIEnv *, jclass
                                reinterpret_cast<void **>(&original)) == 0;
     __android_log_print(ANDROID_LOG_INFO, "AuroHooks", "Settings hook installed: %d", ok);
     if (!ok) return 3;
-    return showAddButton(base) ? 0 : 4;
+    if (!showAddButton(base)) return 4;
+    forcePreGame(base);
+    return 0;
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_org_levimc_launcher_core_minecraft_AuroHooks_nativePatched(JNIEnv *, jclass) {
+    return preGamePatched.load();
 }
 
 // Call count in the upper bits, last original flags in the lower two.

@@ -10,6 +10,7 @@ import android.widget.Toast;
 public final class AuroHooks {
     private static native int nativeInstall();
     private static native int nativeState();
+    private static native int nativePatched();
 
     private static boolean watching;
 
@@ -28,7 +29,8 @@ public final class AuroHooks {
         String[] messages = {"РП-хук: установлен", "РП-хук: игра не найдена",
                 "РП-хук: другая версия игры", "РП-хук: не удалось поставить",
                 "РП-хук: кнопка + не пропатчена"};
-        show(main, app, messages[result]);
+        show(main, app, result == 0
+                ? messages[result] + " (проверок: " + nativePatched() + ")" : messages[result]);
         if (result == 0) watch(main, app);
     }
 

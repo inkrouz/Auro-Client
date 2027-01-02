@@ -9,6 +9,8 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <mutex>
+#include <vector>
 
 #include "pl/memory/Hook.hpp"
 
@@ -79,16 +81,36 @@ int findGame(dl_phdr_info *info, size_t, void *out) {
 constexpr uint32_t kCanAdd[] = {0xf9400415, 0xb9400033, 0xf945aaa0, 0xb40000a0, 0xf9400008, 0xf9401908, 0xd63f0100, 0x370003a0, 0xf944f2a0, 0x97f64bb0, 0x36000340, 0xf9450aa0, 0xf94522b6};
 constexpr size_t kPreGameBranch = 10;  // index in kCanAdd
 
+// Every patched instruction, so the patches can be lifted while the game runs.
+struct Patch {
+    uint32_t *at;
+    uint32_t original;
+    uint32_t patched;
+};
+std::vector<Patch> patches;
+std::mutex patchesLock;
+
+bool writeCode(uint32_t *at, uint32_t word) {
+    const auto size = static_cast<uintptr_t>(sysconf(_SC_PAGESIZE));
+    auto *page = reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(at) & ~(size - 1));
+    if (mprotect(page, size, PROT_READ | PROT_WRITE | PROT_EXEC) != 0) return false;
+    *at = word;
+    mprotect(page, size, PROT_READ | PROT_EXEC);
+    __builtin___clear_cache(reinterpret_cast<char *>(at), reinterpret_cast<char *>(at + 1));
+    return true;
+}
+
+bool patch(uint32_t *at, uint32_t word) {
+    const std::lock_guard<std::mutex> guard(patchesLock);
+    const uint32_t before = *at;
+    if (!writeCode(at, word)) return false;
+    patches.push_back({at, before, word});
+    return true;
+}
+
 bool showAddButton(uintptr_t check) {
     auto *code = reinterpret_cast<uint32_t *>(check);
-    uint32_t *branch = code + kPreGameBranch;
-    const auto size = static_cast<uintptr_t>(sysconf(_SC_PAGESIZE));
-    auto *page = reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(branch) & ~(size - 1));
-    if (mprotect(page, size, PROT_READ | PROT_WRITE | PROT_EXEC) != 0) return false;
-    *branch = 0xd503201f;  // nop
-    mprotect(page, size, PROT_READ | PROT_EXEC);
-    __builtin___clear_cache(reinterpret_cast<char *>(branch), reinterpret_cast<char *>(branch + 1));
-    return true;
+    return patch(code + kPreGameBranch, 0xd503201f);  // nop
 }
 
 // Selecting a pack still shows no "Activate" button: other checks in the same screen
@@ -103,19 +125,13 @@ void forcePreGame(uintptr_t check) {
     const auto displacement = static_cast<int32_t>(bl << 6) >> 6;  // signed imm26
     const uintptr_t isPreGame = call + static_cast<intptr_t>(displacement) * 4;
 
-    const auto size = static_cast<uintptr_t>(sysconf(_SC_PAGESIZE));
     for (uintptr_t at = check - kScanRadius; at < check + kScanRadius; at += 4) {
         auto *code = reinterpret_cast<uint32_t *>(at);
         const uint32_t word = *code;
         if ((word & 0xfc000000) != 0x94000000) continue;  // not a BL
         const auto imm = static_cast<int32_t>(word << 6) >> 6;
         if (at + static_cast<intptr_t>(imm) * 4 != isPreGame) continue;
-        auto *page = reinterpret_cast<void *>(at & ~(size - 1));
-        if (mprotect(page, size, PROT_READ | PROT_WRITE | PROT_EXEC) != 0) continue;
-        *code = 0x52800020;  // mov w0, #1
-        mprotect(page, size, PROT_READ | PROT_EXEC);
-        __builtin___clear_cache(reinterpret_cast<char *>(code), reinterpret_cast<char *>(code + 1));
-        ++preGamePatched;
+        if (patch(code, 0x52800020)) ++preGamePatched;  // mov w0, #1
     }
     __android_log_print(ANDROID_LOG_INFO, "AuroHooks", "isPreGame calls patched: %d",
                         preGamePatched.load());
@@ -147,6 +163,15 @@ Java_org_levimc_launcher_core_minecraft_AuroHooks_nativeInstall(JNIEnv *, jclass
 extern "C" JNIEXPORT jint JNICALL
 Java_org_levimc_launcher_core_minecraft_AuroHooks_nativePatched(JNIEnv *, jclass) {
     return preGamePatched.load();
+}
+
+// true: the screen acts as in the main menu; false: the game's own code is back.
+extern "C" JNIEXPORT jboolean JNICALL
+Java_org_levimc_launcher_core_minecraft_AuroHooks_nativeSetPatched(JNIEnv *, jclass, jboolean on) {
+    const std::lock_guard<std::mutex> guard(patchesLock);
+    bool ok = !patches.empty();
+    for (const Patch &p : patches) ok = writeCode(p.at, on ? p.patched : p.original) && ok;
+    return ok;
 }
 
 // Build id of the loaded game, to tell which library a failure came from.

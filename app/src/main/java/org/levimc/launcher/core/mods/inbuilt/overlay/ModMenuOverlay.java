@@ -762,7 +762,18 @@ public class ModMenuOverlay {
         android.widget.LinearLayout rows = new android.widget.LinearLayout(menuContext);
         rows.setOrientation(android.widget.LinearLayout.VERTICAL);
         rows.setPadding(dp(12), dp(6), dp(12), dp(12));
-        addPackRow(rows, "После выбора перезапусти игру.", null);
+        if (org.levimc.launcher.core.minecraft.AuroHooks.isInstalled()) {
+            boolean editing = org.levimc.launcher.core.minecraft.AuroHooks.isEditing();
+            addPackRow(rows, editing ? "Применить (нажми перед выходом из настроек)"
+                    : "Вернуть добавление паков в мире", () -> {
+                if (!org.levimc.launcher.core.minecraft.AuroHooks.setEditing(!editing)) {
+                    android.widget.Toast.makeText(activity, "Не получилось переключить",
+                            android.widget.Toast.LENGTH_SHORT).show();
+                }
+                showPacksSection();
+            });
+        }
+        addPackRow(rows, "Список ниже применится после перезапуска игры.", null);
         java.util.List<org.levimc.launcher.core.minecraft.AuroGlobalPacks.Entry> packs =
                 org.levimc.launcher.core.minecraft.AuroGlobalPacks.list();
         if (packs.isEmpty()) addPackRow(rows, "Установленных паков не найдено", null);

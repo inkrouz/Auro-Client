@@ -13,7 +13,22 @@ public final class AuroHooks {
     private static native int nativePatched();
     private static native String nativeBuildId();
 
+    private static native boolean nativeSetPatched(boolean on);
+
     private static boolean watching;
+    private static boolean installed;
+    private static boolean editing = true;
+
+    public static boolean isInstalled() { return installed; }
+
+    /** True while global packs can be added and activated from inside a world. */
+    public static boolean isEditing() { return editing; }
+
+    public static boolean setEditing(boolean on) {
+        if (!installed || !nativeSetPatched(on)) return false;
+        editing = on;
+        return true;
+    }
 
     public static void install(Context context) {
         Context app = context.getApplicationContext();
@@ -32,7 +47,8 @@ public final class AuroHooks {
                 "РП-хук: кнопка + не пропатчена"};
         show(main, app, result == 0
                 ? messages[result] + " (проверок: " + nativePatched() + ")" : messages[result] + " (сборка " + nativeBuildId() + ")");
-        if (result == 0) watch(main, app);
+        installed = result == 0;
+        if (installed) watch(main, app);
     }
 
     /** Reports every time the game builds its settings screen. */

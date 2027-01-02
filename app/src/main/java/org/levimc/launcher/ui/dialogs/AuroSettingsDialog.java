@@ -35,7 +35,6 @@ public final class AuroSettingsDialog {
 
         maxFps(activity, list);
         toggle(activity, list, apply, "low_particles", "Меньше частиц");
-        toggle(activity, list, apply, "hit_ring", "PvP-кольцо при крите");
         toggle(activity, list, apply, "no_clouds", "Без облаков");
         toggle(activity, list, apply, "no_weather", "Без дождя и снега");
         toggle(activity, list, apply, "no_vignette", "Без затемнения по краям");

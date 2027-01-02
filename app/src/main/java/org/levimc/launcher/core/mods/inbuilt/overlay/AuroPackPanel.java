@@ -75,12 +75,6 @@ final class AuroPackPanel {
                 choices();
             });
         }
-        toggle("low_particles", "Меньше частиц");
-        toggle("hit_ring", "PvP-кольцо при крите");
-        toggle("no_clouds", "Без облаков");
-        toggle("no_weather", "Без дождя и снега");
-        toggle("no_vignette", "Без затемнения по краям");
-        toggle("no_pumpkin", "Без тыквы на экране");
         String current = packs.getString("swing", "");
         for (int i = 0; i < AuroPacks.SWING_IDS.length; i++) {
             String id = AuroPacks.SWING_IDS[i];

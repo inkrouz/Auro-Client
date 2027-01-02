@@ -1314,6 +1314,18 @@ public class ModMenuOverlay {
         }
     }
 
+    /** A pack effect shown as an ordinary function; the game picks it up after a restart. */
+    private void addEffectModule(String key, String title) {
+        android.content.SharedPreferences prefs = org.levimc.launcher.core.mods.AuroPacks.prefs();
+        allMods.add(new UnifiedMod("auro_fx_" + key, title, "После перезапуска игры", "auro",
+                UnifiedMod.Source.INBUILT, prefs.getBoolean(key, false), new java.util.ArrayList<>(),
+                false, "auro_fx", "Эффекты", (mod, on) -> {
+            prefs.edit().putBoolean(key, on).commit();
+            android.widget.Toast.makeText(activity, "Применится: Паки → Применить и перезайти",
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }, null));
+    }
+
     private void loadMods() {
         allMods.clear();
 
@@ -1321,6 +1333,11 @@ public class ModMenuOverlay {
         favoriteKeys.clear();
         favoriteKeys.addAll(manager.getFavoriteModKeys());
         allMods.addAll(InbuiltModuleProvider.load(activity));
+        addEffectModule("low_particles", "Меньше частиц");
+        for (int i = 0; i < org.levimc.launcher.core.mods.AuroPacks.EXTRA_IDS.length; i++) {
+            addEffectModule(org.levimc.launcher.core.mods.AuroPacks.EXTRA_IDS[i],
+                    org.levimc.launcher.core.mods.AuroPacks.EXTRA_NAMES[i]);
+        }
         allMods.addAll(ExternalModuleProvider.load(activity));
 
         applyFilters();

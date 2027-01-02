@@ -79,7 +79,7 @@ public final class AuroHooks {
                     leftHud = true;
                     onHud = 0;
                 } else if (leftHud && ++onHud == 15) {
-                    nativeLeftSettings();
+                    // Not switched off any more: the game reuses the settings screen.
                     leftHud = false;
                 }
                 main.postDelayed(this, 200);

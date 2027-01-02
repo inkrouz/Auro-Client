@@ -59,6 +59,7 @@ std::atomic<int> lastFlags{0};
 // get told it is not in a world yet.
 std::atomic<bool> inWorldSettings{false};
 std::atomic<bool> editing{true};
+std::atomic<bool> worldSettingsUsed{false};
 
 using IsPreGame = bool (*)(void *);
 IsPreGame originalIsPreGame = nullptr;
@@ -73,6 +74,7 @@ void *detour(void *self, void *model, bool isGlobal, bool reloadOnExit, void *pa
     lastFlags = (isGlobal ? 1 : 0) | (reloadOnExit ? 2 : 0);
     ++calls;
     inWorldSettings = !isGlobal;
+    if (!isGlobal) worldSettingsUsed = true;
     if (!isGlobal) {  // opened from inside a world
         isGlobal = true;
         reloadOnExit = true;
@@ -122,6 +124,12 @@ Java_org_levimc_launcher_core_minecraft_AuroHooks_nativeInstall(JNIEnv *, jclass
                                      reinterpret_cast<void **>(&original)) == 0;
     __android_log_print(ANDROID_LOG_INFO, "AuroHooks", "Settings hook installed: %d", ok);
     return ok ? 0 : 3;
+}
+
+// Any screen opened after world settings were used once gets the patched answer again.
+extern "C" JNIEXPORT void JNICALL
+Java_org_levimc_launcher_core_minecraft_AuroHooks_nativeLeftHud(JNIEnv *, jclass) {
+    if (worldSettingsUsed) inWorldSettings = true;
 }
 
 // true: settings opened in a world act as in the main menu; false: the game's own answer.

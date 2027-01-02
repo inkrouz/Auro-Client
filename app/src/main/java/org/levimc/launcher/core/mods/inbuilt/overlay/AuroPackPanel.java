@@ -64,6 +64,17 @@ final class AuroPackPanel {
         rows.removeAllViews();
         row("Применить и перезайти  →", next);
         row("Отметь паки и нажми кнопку выше: игра перезапустится уже с ними.", null);
+        for (org.levimc.launcher.core.minecraft.AuroGlobalPacks.Entry pack
+                : org.levimc.launcher.core.minecraft.AuroGlobalPacks.list()) {
+            row((pack.active ? "✓ " : "") + "Пак: " + pack.name, () -> {
+                try {
+                    org.levimc.launcher.core.minecraft.AuroGlobalPacks.toggle(pack);
+                } catch (java.io.IOException e) {
+                    Toast.makeText(activity, "Не удалось сохранить", Toast.LENGTH_SHORT).show();
+                }
+                choices();
+            });
+        }
         toggle("low_particles", "Меньше частиц");
         toggle("hit_ring", "PvP-кольцо при крите");
         toggle("no_clouds", "Без облаков");

@@ -13,6 +13,7 @@ public final class AuroHooks {
     private static native int nativeInstall();
     private static native int nativeState();
     private static native void nativeLeftSettings();
+    private static native void nativeLeftHud();
     private static native String nativeBuildId();
 
     private static native boolean nativeSetPatched(boolean on);
@@ -74,13 +75,14 @@ public final class AuroHooks {
                 // Back in the game for 3 seconds after the settings: the packs have been
                 // applied, so the game gets its real answer again.
                 if (!PreloaderInput.isHudScreenOpen()) {
+                    if (seen > 0) nativeLeftHud();
                     leftHud = true;
                     onHud = 0;
-                } else if (leftHud && ++onHud == 6) {
+                } else if (leftHud && ++onHud == 15) {
                     nativeLeftSettings();
                     leftHud = false;
                 }
-                main.postDelayed(this, 500);
+                main.postDelayed(this, 200);
             }
         });
     }

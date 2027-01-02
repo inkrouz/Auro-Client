@@ -746,7 +746,17 @@ public class ModMenuOverlay {
         }
     }
     
+    /** Pack switching from a world or server: the choice is saved, then the game restarts into it. */
     private void showPacksSection() {
+        openPacksPage("Ресурспаки", new AuroPackPanel(activity, menuContext, theme, this::showRestartSection));
+    }
+
+    private void showRestartSection() {
+        openPacksPage("Куда вернуться", new AuroPackPanel(activity, menuContext, theme, this::showPacksSection)
+                .destinations());
+    }
+
+    private void openPacksPage(String title, AuroPackPanel panel) {
         ModMenuDialogs.dismissAll();
         saveVisibleScrollPosition();
         activeSection = MenuSection.CONFIG;
@@ -756,58 +766,11 @@ public class ModMenuOverlay {
         overlayView.findViewById(R.id.menu_center).setVisibility(View.GONE);
         overlayView.findViewById(R.id.mod_config_container).setVisibility(View.VISIBLE);
         overlayView.findViewById(R.id.config_header).setVisibility(View.VISIBLE);
-        ((TextView) overlayView.findViewById(R.id.config_title)).setText("Ресурспаки");
+        ((TextView) overlayView.findViewById(R.id.config_title)).setText(title);
         ViewGroup content = overlayView.findViewById(R.id.mod_config_content);
+        RuntimeConfigView.stop(content);
         content.removeAllViews();
-        android.widget.LinearLayout rows = new android.widget.LinearLayout(menuContext);
-        rows.setOrientation(android.widget.LinearLayout.VERTICAL);
-        rows.setPadding(dp(12), dp(6), dp(12), dp(12));
-        if (org.levimc.launcher.core.minecraft.AuroHooks.isInstalled()) {
-            boolean editing = org.levimc.launcher.core.minecraft.AuroHooks.isEditing();
-            addPackRow(rows, editing ? "Применить (нажми перед выходом из настроек)"
-                    : "Вернуть добавление паков в мире", () -> {
-                if (!org.levimc.launcher.core.minecraft.AuroHooks.setEditing(!editing)) {
-                    android.widget.Toast.makeText(activity, "Не получилось переключить",
-                            android.widget.Toast.LENGTH_SHORT).show();
-                }
-                showPacksSection();
-            });
-        }
-        addPackRow(rows, "Список ниже применится после перезапуска игры.", null);
-        java.util.List<org.levimc.launcher.core.minecraft.AuroGlobalPacks.Entry> packs =
-                org.levimc.launcher.core.minecraft.AuroGlobalPacks.list();
-        if (packs.isEmpty()) addPackRow(rows, "Установленных паков не найдено", null);
-        for (org.levimc.launcher.core.minecraft.AuroGlobalPacks.Entry pack : packs) {
-            addPackRow(rows, (pack.active ? "Убрать: " : "Добавить: ") + pack.name, () -> {
-                try {
-                    org.levimc.launcher.core.minecraft.AuroGlobalPacks.toggle(pack);
-                } catch (java.io.IOException error) {
-                    android.widget.Toast.makeText(activity, "Не удалось сохранить",
-                            android.widget.Toast.LENGTH_SHORT).show();
-                }
-                showPacksSection();
-            });
-        }
-        ScrollView scroll = new ScrollView(menuContext);
-        scroll.addView(rows);
-        content.addView(scroll);
-    }
-
-    private void addPackRow(android.widget.LinearLayout rows, String title, Runnable action) {
-        TextView row = new TextView(menuContext);
-        row.setText(title);
-        row.setTextSize(14);
-        row.setTextColor(action == null ? theme.secondary : theme.text);
-        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(14), 0, dp(14), 0);
-        android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
-        params.topMargin = dp(6);
-        if (action != null) {
-            row.setBackground(theme.shape(theme.raised, 12, true));
-            row.setOnClickListener(v -> action.run());
-        }
-        rows.addView(row, params);
+        content.addView(panel.view());
     }
 
     private void showConfigSection(UnifiedMod mod) {

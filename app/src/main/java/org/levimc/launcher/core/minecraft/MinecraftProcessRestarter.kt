@@ -37,12 +37,25 @@ const val EXTRA_CLOSE_RESTART_ACTIVITY_ON_FIRST_DRAW =
     "org.levimc.launcher.extra.CLOSE_RESTART_ACTIVITY_ON_FIRST_DRAW"
 const val ACTION_MAIN_ACTIVITY_FIRST_DRAWN =
     "org.levimc.launcher.action.MAIN_ACTIVITY_FIRST_DRAWN"
+private const val EXTRA_REOPEN_GAME = "org.levimc.launcher.extra.REOPEN_GAME"
+private const val EXTRA_REOPEN_URI = "org.levimc.launcher.extra.REOPEN_URI"
+// The game saves the world when it goes to the background; give it time before the process dies.
+private const val SAVE_BEFORE_KILL_DELAY_MS = 3500L
 private const val LEGACY_LAUNCHER_RESTART_REQUEST_CODE = 0x1E72
 private const val KILL_OLD_PROCESS_DELAY_MS = 300L
 private const val RELAUNCH_AFTER_KILL_DELAY_MS = 700L
 
 object MinecraftProcessRestarter {
+    /** Restarts the process and starts the game again, optionally at a minecraft:// link. */
+    fun restartIntoGame(context: Context, uri: String?) {
+        restartLauncherAfterMinecraftExit(context, true, uri)
+    }
+
     fun restartLauncherAfterMinecraftExit(context: Context) {
+        restartLauncherAfterMinecraftExit(context, false, null)
+    }
+
+    private fun restartLauncherAfterMinecraftExit(context: Context, reopen: Boolean, uri: String?) {
         org.levimc.launcher.core.discord.DiscordPresence.shutdown()
         val appContext = context.applicationContext
         val oldPid = Process.myPid()
@@ -51,6 +64,8 @@ object MinecraftProcessRestarter {
         val intent = Intent(appContext, LauncherRestartActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
             putExtra(EXTRA_OLD_MAIN_PROCESS_PID, oldPid)
+            putExtra(EXTRA_REOPEN_GAME, reopen)
+            putExtra(EXTRA_REOPEN_URI, uri)
         }
 
         try {
@@ -128,6 +143,8 @@ class LauncherRestartActivity : BaseActivity() {
         val oldPid = sourceIntent?.getIntExtra(EXTRA_OLD_MAIN_PROCESS_PID, -1) ?: -1
 
         val mainHandler = Handler(Looper.getMainLooper())
+        val reopen = sourceIntent?.getBooleanExtra(EXTRA_REOPEN_GAME, false) == true
+        val reopenUri = sourceIntent?.getStringExtra(EXTRA_REOPEN_URI)
 
         mainHandler.postDelayed({
             hideSystemUI()
@@ -146,10 +163,14 @@ class LauncherRestartActivity : BaseActivity() {
                             Intent.FLAG_ACTIVITY_NO_ANIMATION
                     )
                     putExtra(EXTRA_CLOSE_RESTART_ACTIVITY_ON_FIRST_DRAW, true)
+                    if (reopen) {
+                        putExtra("LAUNCH_WITH_URI", true)
+                        reopenUri?.let { putExtra("MINECRAFT_URI", it) }
+                    }
                 })
                 overridePendingTransition(0, 0)
             }, RELAUNCH_AFTER_KILL_DELAY_MS)
-        }, KILL_OLD_PROCESS_DELAY_MS)
+        }, if (reopen) SAVE_BEFORE_KILL_DELAY_MS else KILL_OLD_PROCESS_DELAY_MS)
     }
 
     private fun registerCloseReceiver() {

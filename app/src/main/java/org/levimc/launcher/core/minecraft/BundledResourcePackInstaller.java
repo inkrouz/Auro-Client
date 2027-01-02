@@ -36,8 +36,6 @@ public final class BundledResourcePackInstaller {
 
     private BundledResourcePackInstaller() {}
 
-    private static List<Mod> lastMods;
-    private static Set<String> lastLoaded;
     private static File[] lastDirs;
 
     static File[] gameDirs() {
@@ -63,9 +61,16 @@ public final class BundledResourcePackInstaller {
         }
     }
 
+    /** The game data folders of the running instance, known once the packs were installed at launch. */
+    public static List<File> gameDataDirs() {
+        List<File> result = new ArrayList<>();
+        if (lastDirs != null) {
+            for (File dir : lastDirs) if (dir != null) result.add(dir);
+        }
+        return result;
+    }
+
     static int sync(List<Mod> mods, Set<String> loadedModIds, File... gameDataDirs) throws IOException {
-        lastMods = mods == null ? null : new ArrayList<>(mods);
-        lastLoaded = loadedModIds == null ? null : new HashSet<>(loadedModIds);
         lastDirs = gameDataDirs.clone();
         List<Pack> packs = discover(mods, loadedModIds);
         for (Pack pack : packs) pack.sourceFingerprint = fingerprint(pack.source);

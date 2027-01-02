@@ -2,15 +2,11 @@
 #include <android/log.h>
 #include <jni.h>
 #include <link.h>
-#include <sys/mman.h>
-#include <unistd.h>
 
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
-#include <mutex>
-#include <vector>
 
 #include "pl/memory/Hook.hpp"
 
@@ -59,10 +55,24 @@ Ctor original = nullptr;
 std::atomic<int> calls{0};
 std::atomic<int> lastFlags{0};
 
+// Set while the settings screen opened from a world is up. Only then does the game
+// get told it is not in a world yet.
+std::atomic<bool> inWorldSettings{false};
+std::atomic<bool> editing{true};
+
+using IsPreGame = bool (*)(void *);
+IsPreGame originalIsPreGame = nullptr;
+
+bool preGameDetour(void *self) {
+    if (editing && inWorldSettings) return true;
+    return originalIsPreGame(self);
+}
+
 void *detour(void *self, void *model, bool isGlobal, bool reloadOnExit, void *packId, bool flag,
              void *a6, void *a7) {
     lastFlags = (isGlobal ? 1 : 0) | (reloadOnExit ? 2 : 0);
     ++calls;
+    inWorldSettings = !isGlobal;
     if (!isGlobal) {  // opened from inside a world
         isGlobal = true;
         reloadOnExit = true;
@@ -76,71 +86,26 @@ int findGame(dl_phdr_info *info, size_t, void *out) {
     return 1;
 }
 
-// "+" on an available pack is shown by a check that requires isPreGame():
-// `tbz w0, #0, <return false>` right after that call. It becomes a NOP.
+// "+" on an available pack is shown by a check that calls isPreGame() and then
+// `tbz w0, #0, <return false>`. The call is used to find isPreGame() itself, so that
+// every check that asks it (add, activate, applying the packs) gets the same answer.
 constexpr uint32_t kCanAdd[] = {0xf9400415, 0xb9400033, 0xf945aaa0, 0xb40000a0, 0xf9400008, 0xf9401908, 0xd63f0100, 0x370003a0, 0xf944f2a0, 0x97f64bb0, 0x36000340, 0xf9450aa0, 0xf94522b6};
-constexpr size_t kPreGameBranch = 10;  // index in kCanAdd
+constexpr size_t kPreGameCall = 9;  // index of the BL in kCanAdd
 
-// Every patched instruction, so the patches can be lifted while the game runs.
-struct Patch {
-    uint32_t *at;
-    uint32_t original;
-    uint32_t patched;
-};
-std::vector<Patch> patches;
-std::mutex patchesLock;
-
-bool writeCode(uint32_t *at, uint32_t word) {
-    const auto size = static_cast<uintptr_t>(sysconf(_SC_PAGESIZE));
-    auto *page = reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(at) & ~(size - 1));
-    if (mprotect(page, size, PROT_READ | PROT_WRITE | PROT_EXEC) != 0) return false;
-    *at = word;
-    mprotect(page, size, PROT_READ | PROT_EXEC);
-    __builtin___clear_cache(reinterpret_cast<char *>(at), reinterpret_cast<char *>(at + 1));
-    return true;
-}
-
-bool patch(uint32_t *at, uint32_t word) {
-    const std::lock_guard<std::mutex> guard(patchesLock);
-    const uint32_t before = *at;
-    if (!writeCode(at, word)) return false;
-    patches.push_back({at, before, word});
-    return true;
-}
-
-bool showAddButton(uintptr_t check) {
-    auto *code = reinterpret_cast<uint32_t *>(check);
-    return patch(code + kPreGameBranch, 0xd503201f);  // nop
-}
-
-// Selecting a pack still shows no "Activate" button: other checks in the same screen
-// code ask isPreGame() too. Every call to it near the "+" check becomes `mov w0, #1`.
-constexpr uintptr_t kScanRadius = 0x10000;
-std::atomic<int> preGamePatched{0};
-
-void forcePreGame(uintptr_t check) {
-    // The function called right before the patched branch is isPreGame().
-    const uintptr_t call = check + (kPreGameBranch - 1) * 4;
+bool hookPreGame(uintptr_t check) {
+    const uintptr_t call = check + kPreGameCall * 4;
     const uint32_t bl = *reinterpret_cast<const uint32_t *>(call);  // from this build
+    if ((bl & 0xfc000000) != 0x94000000) return false;
     const auto displacement = static_cast<int32_t>(bl << 6) >> 6;  // signed imm26
-    const uintptr_t isPreGame = call + static_cast<intptr_t>(displacement) * 4;
-
-    for (uintptr_t at = check - kScanRadius; at < check + kScanRadius; at += 4) {
-        auto *code = reinterpret_cast<uint32_t *>(at);
-        const uint32_t word = *code;
-        if ((word & 0xfc000000) != 0x94000000) continue;  // not a BL
-        const auto imm = static_cast<int32_t>(word << 6) >> 6;
-        if (at + static_cast<intptr_t>(imm) * 4 != isPreGame) continue;
-        if (patch(code, 0x52800020)) ++preGamePatched;  // mov w0, #1
-    }
-    __android_log_print(ANDROID_LOG_INFO, "AuroHooks", "isPreGame calls patched: %d",
-                        preGamePatched.load());
+    const uintptr_t target = call + static_cast<intptr_t>(displacement) * 4;
+    return pl::memory::hook(reinterpret_cast<void *>(target), reinterpret_cast<void *>(&preGameDetour),
+                            reinterpret_cast<void **>(&originalIsPreGame)) == 0;
 }
 
 }  // namespace
 
 // 0 = installed, 1 = game library not found, 2 = other game build, 3 = hook failed,
-// 4 = the "+" button patch failed.
+// 4 = isPreGame() could not be hooked.
 extern "C" JNIEXPORT jint JNICALL
 Java_org_levimc_launcher_core_minecraft_AuroHooks_nativeInstall(JNIEnv *, jclass) {
     if (original) return 0;
@@ -150,28 +115,26 @@ Java_org_levimc_launcher_core_minecraft_AuroHooks_nativeInstall(JNIEnv *, jclass
     const uintptr_t ctor = findUnique(game, kExpected, sizeof(kExpected) / 4, 6);
     const uintptr_t check = findUnique(game, kCanAdd, sizeof(kCanAdd) / 4, 0);
     if (!ctor || !check) return 2;
+    // isPreGame first: without it the settings screen is left as the game made it.
+    if (!hookPreGame(check)) return 4;
     auto *target = reinterpret_cast<void *>(ctor);
-    bool ok = pl::memory::hook(target, reinterpret_cast<void *>(&detour),
-                               reinterpret_cast<void **>(&original)) == 0;
+    const bool ok = pl::memory::hook(target, reinterpret_cast<void *>(&detour),
+                                     reinterpret_cast<void **>(&original)) == 0;
     __android_log_print(ANDROID_LOG_INFO, "AuroHooks", "Settings hook installed: %d", ok);
-    if (!ok) return 3;
-    if (!showAddButton(check)) return 4;
-    forcePreGame(check);
-    return 0;
+    return ok ? 0 : 3;
 }
 
-extern "C" JNIEXPORT jint JNICALL
-Java_org_levimc_launcher_core_minecraft_AuroHooks_nativePatched(JNIEnv *, jclass) {
-    return preGamePatched.load();
-}
-
-// true: the screen acts as in the main menu; false: the game's own code is back.
+// true: settings opened in a world act as in the main menu; false: the game's own answer.
 extern "C" JNIEXPORT jboolean JNICALL
 Java_org_levimc_launcher_core_minecraft_AuroHooks_nativeSetPatched(JNIEnv *, jclass, jboolean on) {
-    const std::lock_guard<std::mutex> guard(patchesLock);
-    bool ok = !patches.empty();
-    for (const Patch &p : patches) ok = writeCode(p.at, on ? p.patched : p.original) && ok;
-    return ok;
+    if (!originalIsPreGame) return false;
+    editing = on;
+    return true;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_org_levimc_launcher_core_minecraft_AuroHooks_nativeLeftSettings(JNIEnv *, jclass) {
+    inWorldSettings = false;
 }
 
 // Build id of the loaded game, to tell which library a failure came from.

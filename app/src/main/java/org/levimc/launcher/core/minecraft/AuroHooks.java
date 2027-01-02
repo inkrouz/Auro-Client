@@ -6,11 +6,13 @@ import android.os.Looper;
 import android.util.Log;
 import android.widget.Toast;
 
+import org.levimc.launcher.preloader.PreloaderInput;
+
 /** Native game hooks of AuroClient. A failure never stops the game from starting. */
 public final class AuroHooks {
     private static native int nativeInstall();
     private static native int nativeState();
-    private static native int nativePatched();
+    private static native void nativeLeftSettings();
     private static native String nativeBuildId();
 
     private static native boolean nativeSetPatched(boolean on);
@@ -44,9 +46,8 @@ public final class AuroHooks {
         }
         String[] messages = {"РП-хук: установлен", "РП-хук: игра не найдена",
                 "РП-хук: другая версия игры", "РП-хук: не удалось поставить",
-                "РП-хук: кнопка + не пропатчена"};
-        show(main, app, result == 0
-                ? messages[result] + " (проверок: " + nativePatched() + ")" : messages[result] + " (сборка " + nativeBuildId() + ")");
+                "РП-хук: не перехвачена проверка игры"};
+        show(main, app, result == 0 ? messages[result] : messages[result] + " (сборка " + nativeBuildId() + ")");
         installed = result == 0;
         if (installed) watch(main, app);
     }
@@ -57,16 +58,29 @@ public final class AuroHooks {
         watching = true;
         main.post(new Runnable() {
             private int seen;
+            private boolean leftHud;
+            private int onHud;
 
             @Override
             public void run() {
                 int state = nativeState();
                 if (state >> 2 != seen) {
                     seen = state >> 2;
+                    leftHud = false;
+                    onHud = 0;
                     show(main, app, "РП-хук: сработал, global=" + (state & 1)
                             + " reload=" + ((state >> 1) & 1));
                 }
-                main.postDelayed(this, 1000);
+                // Back in the game for 3 seconds after the settings: the packs have been
+                // applied, so the game gets its real answer again.
+                if (!PreloaderInput.isHudScreenOpen()) {
+                    leftHud = true;
+                    onHud = 0;
+                } else if (leftHud && ++onHud == 6) {
+                    nativeLeftSettings();
+                    leftHud = false;
+                }
+                main.postDelayed(this, 500);
             }
         });
     }

@@ -7,6 +7,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 
 #include "pl/memory/Hook.hpp"
@@ -14,10 +15,40 @@
 namespace {
 
 // GeneralSettingsScreenController constructor in libminecraftpe.so,
-// build id fe42af0577971740c92ff18cd32978ef4287d824.
-constexpr uintptr_t kOffset = 0x9e42724;
-// Its first instructions: on any other build they differ and nothing is hooked.
+// taken from build id fe42af0577971740c92ff18cd32978ef4287d824.
+// Its first instructions, searched for by pattern so that close builds match too.
 constexpr uint32_t kExpected[] = {0xa9ba7bfd, 0xa9016ffc, 0xa90267fa, 0xa9035ff8, 0xa90457f6, 0xa9054ff4, 0x910003fd, 0xd12243ff, 0xd53bd048, 0x2a0503f9, 0xaa0403f7, 0xf90017e8, 0x2a0303f5, 0xaa0103f8, 0xf9401508, 0x2a0203f6, 0xaa0003f3, 0xf81f03a8, 0xa9405028, 0xa90953e8, 0xb4000094, 0x91002281, 0x52800020, 0x9775e27c, 0x910243e1, 0xaa1303e0, 0x97f890a2, 0x12000339, 0x120002b5, 0x120002da, 0xb4000174, 0x91002281};
+
+// Clears the parts of an instruction that move between builds: targets and offsets.
+uint32_t mask(uint32_t i) {
+    if ((i & 0x7c000000) == 0x14000000) return 0xfc000000;  // b, bl
+    if ((i & 0x1f000000) == 0x10000000) return 0x9f00001f;  // adr, adrp
+    if ((i & 0x3b000000) == 0x39000000) return 0xffc003ff;  // ldr, str
+    if ((i & 0x7f800000) == 0x11000000 || (i & 0x7f800000) == 0x51000000) return 0xffc003ff;  // add, sub
+    if ((i & 0x7e000000) == 0x36000000) return 0xfff8001f;  // tbz, tbnz
+    if ((i & 0x7e000000) == 0x34000000 || (i & 0xff000000) == 0x54000000) return 0xff00001f;  // cbz, b.cond
+    return 0xffffffff;
+}
+
+// Address of the only place in the game's code that fits the pattern, or 0 if
+// there is none or more than one. The first `skip` words are not compared.
+uintptr_t findUnique(const dl_phdr_info &game, const uint32_t *pattern, size_t count, size_t skip) {
+    uintptr_t found = 0;
+    for (int s = 0; s < game.dlpi_phnum; ++s) {
+        const auto &segment = game.dlpi_phdr[s];
+        if (segment.p_type != PT_LOAD || !(segment.p_flags & PF_X) || !(segment.p_flags & PF_R)) continue;
+        auto *code = reinterpret_cast<const uint32_t *>(game.dlpi_addr + segment.p_vaddr);
+        const size_t words = segment.p_filesz / 4;
+        for (size_t at = 0; at + count <= words; ++at) {
+            size_t i = skip;
+            while (i < count && ((code[at + i] ^ pattern[i]) & mask(pattern[i])) == 0) ++i;
+            if (i != count) continue;
+            if (found) return 0;
+            found = reinterpret_cast<uintptr_t>(code + at);
+        }
+    }
+    return found;
+}
 
 using Ctor = void *(*)(void *, void *, bool, bool, void *, bool, void *, void *);
 Ctor original = nullptr;
@@ -39,19 +70,17 @@ void *detour(void *self, void *model, bool isGlobal, bool reloadOnExit, void *pa
 
 int findGame(dl_phdr_info *info, size_t, void *out) {
     if (!info->dlpi_name || !std::strstr(info->dlpi_name, "libminecraftpe.so")) return 0;
-    *static_cast<uintptr_t *>(out) = info->dlpi_addr;
+    *static_cast<dl_phdr_info *>(out) = *info;
     return 1;
 }
 
 // "+" on an available pack is shown by a check that requires isPreGame():
 // `tbz w0, #0, <return false>` right after that call. It becomes a NOP.
-constexpr uintptr_t kCanAddOffset = 0x9ccd270;
 constexpr uint32_t kCanAdd[] = {0xf9400415, 0xb9400033, 0xf945aaa0, 0xb40000a0, 0xf9400008, 0xf9401908, 0xd63f0100, 0x370003a0, 0xf944f2a0, 0x97f64bb0, 0x36000340, 0xf9450aa0, 0xf94522b6};
 constexpr size_t kPreGameBranch = 10;  // index in kCanAdd
 
-bool showAddButton(uintptr_t base) {
-    auto *code = reinterpret_cast<uint32_t *>(base + kCanAddOffset);
-    if (std::memcmp(code, kCanAdd, sizeof(kCanAdd)) != 0) return false;
+bool showAddButton(uintptr_t check) {
+    auto *code = reinterpret_cast<uint32_t *>(check);
     uint32_t *branch = code + kPreGameBranch;
     const auto size = static_cast<uintptr_t>(sysconf(_SC_PAGESIZE));
     auto *page = reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(branch) & ~(size - 1));
@@ -67,16 +96,15 @@ bool showAddButton(uintptr_t base) {
 constexpr uintptr_t kScanRadius = 0x10000;
 std::atomic<int> preGamePatched{0};
 
-void forcePreGame(uintptr_t base) {
+void forcePreGame(uintptr_t check) {
     // The function called right before the patched branch is isPreGame().
-    const uintptr_t call = base + kCanAddOffset + (kPreGameBranch - 1) * 4;
-    const uint32_t bl = kCanAdd[kPreGameBranch - 1];
+    const uintptr_t call = check + (kPreGameBranch - 1) * 4;
+    const uint32_t bl = *reinterpret_cast<const uint32_t *>(call);  // from this build
     const auto displacement = static_cast<int32_t>(bl << 6) >> 6;  // signed imm26
     const uintptr_t isPreGame = call + static_cast<intptr_t>(displacement) * 4;
 
     const auto size = static_cast<uintptr_t>(sysconf(_SC_PAGESIZE));
-    const uintptr_t middle = base + kCanAddOffset;
-    for (uintptr_t at = middle - kScanRadius; at < middle + kScanRadius; at += 4) {
+    for (uintptr_t at = check - kScanRadius; at < check + kScanRadius; at += 4) {
         auto *code = reinterpret_cast<uint32_t *>(at);
         const uint32_t word = *code;
         if ((word & 0xfc000000) != 0x94000000) continue;  // not a BL
@@ -100,23 +128,50 @@ void forcePreGame(uintptr_t base) {
 extern "C" JNIEXPORT jint JNICALL
 Java_org_levimc_launcher_core_minecraft_AuroHooks_nativeInstall(JNIEnv *, jclass) {
     if (original) return 0;
-    uintptr_t base = 0;
-    dl_iterate_phdr(findGame, &base);
-    if (!base) return 1;
-    auto *target = reinterpret_cast<void *>(base + kOffset);
-    if (std::memcmp(target, kExpected, sizeof(kExpected)) != 0) return 2;
+    dl_phdr_info game{};
+    if (!dl_iterate_phdr(findGame, &game)) return 1;
+    // The first six words are skipped: another mod's hook may have replaced them.
+    const uintptr_t ctor = findUnique(game, kExpected, sizeof(kExpected) / 4, 6);
+    const uintptr_t check = findUnique(game, kCanAdd, sizeof(kCanAdd) / 4, 0);
+    if (!ctor || !check) return 2;
+    auto *target = reinterpret_cast<void *>(ctor);
     bool ok = pl::memory::hook(target, reinterpret_cast<void *>(&detour),
                                reinterpret_cast<void **>(&original)) == 0;
     __android_log_print(ANDROID_LOG_INFO, "AuroHooks", "Settings hook installed: %d", ok);
     if (!ok) return 3;
-    if (!showAddButton(base)) return 4;
-    forcePreGame(base);
+    if (!showAddButton(check)) return 4;
+    forcePreGame(check);
     return 0;
 }
 
 extern "C" JNIEXPORT jint JNICALL
 Java_org_levimc_launcher_core_minecraft_AuroHooks_nativePatched(JNIEnv *, jclass) {
     return preGamePatched.load();
+}
+
+// Build id of the loaded game, to tell which library a failure came from.
+extern "C" JNIEXPORT jstring JNICALL
+Java_org_levimc_launcher_core_minecraft_AuroHooks_nativeBuildId(JNIEnv *env, jclass) {
+    char text[65] = "?";
+    dl_phdr_info game{};
+    if (!dl_iterate_phdr(findGame, &game)) return env->NewStringUTF(text);
+    for (int s = 0; s < game.dlpi_phnum; ++s) {
+        if (game.dlpi_phdr[s].p_type != PT_NOTE) continue;
+        auto *at = reinterpret_cast<const uint8_t *>(game.dlpi_addr + game.dlpi_phdr[s].p_vaddr);
+        const uint8_t *end = at + game.dlpi_phdr[s].p_memsz;
+        while (at + 12 <= end) {
+            auto *note = reinterpret_cast<const ElfW(Nhdr) *>(at);
+            const uint8_t *desc = at + 12 + ((note->n_namesz + 3) & ~3u);
+            if (note->n_type == NT_GNU_BUILD_ID) {
+                for (unsigned i = 0; i < note->n_descsz && i < 4; ++i) {
+                    std::snprintf(text + i * 2, 3, "%02x", desc[i]);
+                }
+                return env->NewStringUTF(text);
+            }
+            at = desc + ((note->n_descsz + 3) & ~3u);
+        }
+    }
+    return env->NewStringUTF(text);
 }
 
 // Call count in the upper bits, last original flags in the lower two.

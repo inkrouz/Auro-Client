@@ -11,6 +11,7 @@ public final class AuroHooks {
     private static native int nativeInstall();
     private static native int nativeState();
     private static native int nativePatched();
+    private static native String nativeBuildId();
 
     private static boolean watching;
 
@@ -30,7 +31,7 @@ public final class AuroHooks {
                 "РП-хук: другая версия игры", "РП-хук: не удалось поставить",
                 "РП-хук: кнопка + не пропатчена"};
         show(main, app, result == 0
-                ? messages[result] + " (проверок: " + nativePatched() + ")" : messages[result]);
+                ? messages[result] + " (проверок: " + nativePatched() + ")" : messages[result] + " (сборка " + nativeBuildId() + ")");
         if (result == 0) watch(main, app);
     }
 
